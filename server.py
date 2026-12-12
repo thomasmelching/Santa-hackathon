@@ -42,7 +42,7 @@ def reset():
     S.clear()
     S.update({
         "clock": 0.0, "running": False, "speed": float(os.environ.get("SLEIGH_SPEED", "0.4")),
-        "change_cost": route["change_cost"], "workshop": route["workshop"],
+        "workshop": route["workshop"],
         "shops": [{"id": s["id"], "name": s["name"], "x": s["x"], "y": s["y"], "district": d["name"]}
                   for d in shops["districts"] for s in d["shops"]],
         "stops": [{**s, "eta": (i + 1) * mps, "status": "planned", "wish": None, "note": None,
@@ -56,7 +56,7 @@ def reset():
 
 def write_state():
     tmp = DATA / "state.json.tmp"
-    tmp.write_text(json.dumps({k: S[k] for k in ("clock", "change_cost", "stops")}))
+    tmp.write_text(json.dumps({k: S[k] for k in ("clock", "stops")}))
     tmp.replace(DATA / "state.json")
 
 
@@ -147,19 +147,11 @@ async def ticker():
 
 async def apply(ev, ctx):
     t = ev.get("type")
-    if t in ("points_spent", "route_updated") and str(ev.get("child", "")).lower() != ctx["child"].lower():
+    if t == "route_updated" and str(ev.get("child", "")).lower() != ctx["child"].lower():
         return False  # the elf may only change the letter-writer's present
-    if t == "points_spent":
-        # server does the maths; at most one spend per letter, never below zero
-        s = stop(ev["child"])
-        if not s or ctx["spent"] or s["chore_points"] < S["change_cost"]:
-            return False
-        ctx["spent"] = True
-        s["chore_points"] -= S["change_cost"]
-        ev["left"] = s["chore_points"]
-    elif t == "route_updated":
-        if ctx["fixed"] or not ctx["spent"]:
-            return False  # one courier per letter, and only after the points were taken
+    if t == "route_updated":
+        if ctx["fixed"]:
+            return False  # one courier per letter
         ctx["fixed"] = True
         s = stop(ev["stop_id"])
         meet = stop(ev["meet_stop_id"])
@@ -186,7 +178,7 @@ async def run_elf(child, wish, force_scripted=False):
     if use_op:
         await broadcast({"type": "auth_requested", "child": child, "ts": time.time(),
                          "message": "Santa, touch the sleigh's fingerprint reader to unlock your keys."})
-    ctx = {"fixed": False, "reply": None, "ok": False, "child": child, "spent": False}
+    ctx = {"fixed": False, "reply": None, "ok": False, "child": child}
     proc = await asyncio.create_subprocess_exec(*cmd, cwd=ROOT, env=env, stdout=asyncio.subprocess.PIPE,
                                                 stderr=asyncio.subprocess.DEVNULL)
     assert proc.stdout
@@ -239,19 +231,27 @@ async def watcher():
         except (FileNotFoundError, json.JSONDecodeError):
             continue
         pending = [l for l in box["letters"] if not l.get("processed")]
-        if not pending or S["busy"]:
+        if not pending:
             continue
         letter = pending[0]
         letter["processed"] = True
         path.write_text(json.dumps(box, indent=2))
-        asyncio.create_task(handle_letter(letter))
+        # handle letters one at a time, awaited: no fire-and-forget task that can be garbage-collected
+        try:
+            await handle_letter(letter)
+        except Exception as e:
+            S["busy"] = False
+            await broadcast({"type": "error", "message": f"Letter failed ({type(e).__name__})", "ts": time.time()})
+
+
+BACKGROUND: set = set()
 
 
 @app.on_event("startup")
 async def startup():
     reset()
-    asyncio.create_task(ticker())
-    asyncio.create_task(watcher())
+    # keep strong references: asyncio holds tasks weakly, and a GC'd watcher silently stops reading letters
+    BACKGROUND.update({asyncio.create_task(ticker()), asyncio.create_task(watcher())})
 
 
 # ---------- HTTP ----------
@@ -268,7 +268,7 @@ def letter_page():
 
 @app.get("/api/children")
 def children():
-    return [{"child": s["child"], "gift": s["gift"], "chore_points": s["chore_points"],
+    return [{"child": s["child"], "gift": s["gift"],
              "status": s["status"]} for s in S["stops"]]
 
 

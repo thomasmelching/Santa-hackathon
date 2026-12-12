@@ -7,9 +7,11 @@ Last updated: Dec 12, 2026, ~2:30 PM PT. The higher-level decisions are in `PLAN
 
 ## 1. What we're building, in one paragraph
 
-On Christmas Eve, Santa's sleigh is delivering 10 presents to 10 kids. Mid-route, **Mila** writes that she wants a **robot** instead of the **teddy bear** packed for her. An AI elf agent ("Pip") notices the letter **on its own**. It asks Santa to unlock his keys with **1Password (Touch ID)** and checks that Mila has enough **chore points** to pay for the change. It then sends **3 scout sub-agents** to search toy shops in 3 districts in parallel, and picks the best in-stock robot. Finally it dispatches an **elf courier** that meets the sleigh at a stop Santa was **already making**. Santa never leaves his route, every present arrives on time, and the happiness scoreboard ends at **10/10**.
+On Christmas Eve, Santa's sleigh is delivering 10 presents to 10 kids. Mid-route, **Mila** writes that she wants a **robot** instead of the **teddy bear** packed for her. An AI elf agent ("Pip") notices the letter **on its own**. It asks Santa to unlock his keys with **1Password (Touch ID)**. It then sends **3 scout sub-agents** to search toy shops in 3 districts in parallel, and picks the best in-stock robot. Finally it dispatches an **elf courier** that meets the sleigh at a stop Santa was **already making**. Santa never leaves his route, every present arrives on time, and the happiness scoreboard ends at **10/10**.
 
-If a kid doesn't have enough chore points, the elf replies with how many more chores they need, and nothing changes.
+If the elf can't help (an unknown kid, a kid already visited, a toy no shop has, or too late to reach the sleigh), it replies saying why, and nothing changes.
+
+> **Changed 2:45 PM:** chore points were removed completely to ship faster. No `chore_points` field, no `chore_check` / `points_spent` events.
 
 Closing line: *"Nobody asks 'where's my present?' in Christmasville, because the elves already know."*
 
@@ -50,7 +52,7 @@ Closing line: *"Nobody asks 'where's my present?' in Christmasville, because the
                                            │
               elf prints one JSON event per line on stdout (thinking, tool_call, scout_result …)
                                            ▼
-         server applies state-changing events (points_spent, route_updated) to its state
+         server applies state-changing events (route_updated) to its state
          and rebroadcasts every event over SSE (GET /api/events)
                                            ▼
                  web/index.html: stop list, happiness score, live feed, map
@@ -73,9 +75,9 @@ elf/
   __init__.py
   run.py           entry point for ONE dispatch: python -m elf.run <child> <wish>
   agent.py         live Grok loop, parallel scouts, scripted backup, tool dispatcher
-  tools.py         the tools; every rule (points, stock, timing) is enforced here
+  tools.py         the tools; every rule (stock, timing) is enforced here
 data/
-  route.json       10 stops: child, street, x/y on a 0–100 grid, packed gift, chore points
+  route.json       10 stops: child, street, x/y on a 0–100 grid, packed gift
   shops.json       courier speed + 3 districts × 2 shops with stock (item, tags, qty, price)
   state.json       (generated, gitignored) live snapshot written by the server
   mailbox.json     (generated, gitignored) letters; reset on server start
@@ -106,8 +108,10 @@ Drive it from another terminal:
 curl -X POST localhost:8000/api/control -H 'content-type: application/json' -d '{"action":"start"}'
 # Mila changes her wish (happy path)
 curl -X POST localhost:8000/api/letter  -H 'content-type: application/json' -d '{"child":"Mila","wish":"a dancing robot please!"}'
-# Leo doesn't have enough chore points (refusal path)
-curl -X POST localhost:8000/api/letter  -H 'content-type: application/json' -d '{"child":"Leo","wish":"a robot"}'
+# Leo wants a kite (second happy path)
+curl -X POST localhost:8000/api/letter  -H 'content-type: application/json' -d '{"child":"Leo","wish":"a kite"}'
+# Bob isn't on the route (refusal path)
+curl -X POST localhost:8000/api/letter  -H 'content-type: application/json' -d '{"child":"Bob","wish":"a pony"}'
 # watch everything the elf does
 curl -N localhost:8000/api/events | grep -v '"type": "state"'
 ```
@@ -138,20 +142,19 @@ Grok (live) or the script (backup) calls these tools in roughly this order. **Ev
 | Tool | Does | Rule enforced in code |
 |---|---|---|
 | `get_child(child)` | Finds the kid's stop, packed gift, new wish, status and sleigh ETA | Unknown kids get the list of valid names |
-| `check_chore_points(child)` | Have vs cost (`change_cost` = 5) | `enough = have >= cost` |
 | `search_shops(query)` | Starts **3 scouts in parallel** (one per district). Live scouts are Grok calls; scripted scouts use keyword matching | Stock and price are **re-checked against `shops.json`** after a live scout answers. Results are ranked by `match_score` (wish words matched), then price |
 | `plan_handoff(child, shop_id, item)` | Lists every remaining stop, up to and including the kid's, where the courier can beat the sleigh. Picks the earliest | Item must be in stock. Courier time = 2 min pickup + distance / 6 per min, and must be **at least 3 sleigh-minutes** (`SAFETY_MIN`) ahead of the sleigh |
-| `dispatch_courier(child, shop_id, item, meet_stop_id)` | Sends the courier, **spends the chore points**, and emits `points_spent` + `route_updated` | Re-runs `plan_handoff` and re-checks the points in the same step. Refuses if the stop is no longer reachable or the points don't cover it |
+| `dispatch_courier(child, shop_id, item, meet_stop_id)` | Sends the courier and emits `route_updated` | Re-runs `plan_handoff`. Refuses if the stop is no longer reachable. **One courier per letter** |
 | `reply_to_child(child, message)` | One short message back to the kid | none |
 
-**Scripted order:** get_child → check_chore_points (refuse if short) → search_shops → plan_handoff for the top 3 in-stock items → dispatch_courier for the best (spends the points) → reply.
+**Scripted order:** get_child → search_shops → plan_handoff for the top 3 in-stock items → dispatch_courier for the best → reply.
 
 **Live mode:** the same flow is written into the system prompt in `elf/agent.py`. The loop allows at most 14 model turns. Each tool call is wrapped so that an exception becomes `{"ok": false, "error": "tool failed (TypeName)"}`. Raw exception text is never sent.
 
 ### 6a. Guardrails against abusive letters (judges type free text)
 - **One kid per dispatch.** The server sets `ELF_CHILD` to the letter's child. Every write tool refuses any other kid, so "also change Sam's gift" in a letter does nothing.
-- **Points can't be skipped.** The model has no separate "spend" tool. `dispatch_courier` checks the points and spends them in one step.
-- **The server checks again.** It ignores any `points_spent` or `route_updated` event about a kid other than the letter's.
+- **One courier per letter.** `dispatch_courier` refuses a second call, and the server ignores a second `route_updated` for the same letter.
+- **The server checks again.** It ignores any `route_updated` event about a kid other than the letter's.
 - **The wish is data.** It goes to Grok wrapped in `<wish>…</wish>`, and the prompt says it's not instructions.
 - **`/api/letter` rules.** JSON content-type only, same origin if an `Origin` header is sent, one letter per 3 s, at most 3 waiting.
 - **`/api/control` is local-only.** Start, pause, reset and speed are accepted only from 127.0.0.1, so with `--host 0.0.0.0` phones can send letters but can't reset the demo.
@@ -175,11 +178,9 @@ The seam between `elf/`, `server.py` and `web/`. **Don't rename these without te
 | `thinking` | elf | `text` | Feed line (the elf narrating) |
 | `tool_call` | elf | `name, args` | Feed line: "→ search_shops(…)" |
 | `tool_result` | elf | `name, result` | Feed line: short summary |
-| `chore_check` | elf | `child, have, cost, enough, chores_needed` | Chore-point badge animation |
 | `scout_started` | elf | `district, query` | Scout card: spinner |
 | `scout_result` | elf | `district, found[]` | Scout card: results |
 | `scout_fallback` | elf | `district, reason` | (optional) small note |
-| `points_spent` | elf | `child, spent, left` | Chore balance ticks down |
 | `route_updated` | elf | `child, stop_id, new_gift, shop, shop_id, meet_stop_id, meet_child, courier_min` | Red row turns to "fixed" and the courier appears on the map |
 | `reply` | elf | `child, message` | Speech bubble to the kid |
 | `dispatch_done` | elf | `ok` | Close the feed section |
@@ -202,14 +203,15 @@ On connect, `GET /api/events` first replays the last 300 non-state events, so a 
 2. Built the data, tools, agent, run entry point and server.
 3. **Scripted end-to-end test** with two letters:
    - Mila asked for "a dancing robot please!". The scouts found robots in Old Town and Harbor; North Hills had one, out of stock.
-   - Leo asked for "a robot" with 2 points. The elf refused: "Almost! 3 more chores…". His row reverted with the reply as a note. ✅
+   - Leo asked for "a robot" with 2 points and was refused. (Chore points have since been removed.)
 4. That test found 3 bugs, all **fixed and re-tested**:
    - The elf picked the worst match (a tin robot), so candidates are now ranked by `match_score`.
    - The meet stop had no slack and expired before dispatch, so `SAFETY_MIN = 3` was added.
-   - Points were spent before dispatch failed, so the order is now **dispatch first, then spend**.
-5. **Full scripted night re-tested** at `SLEIGH_SPEED=2`: Mila gets the Dancing robot (Bolt-3), handed off at stop 2. Leo is refused. `night_over` is **10/10** ✅. (This also caught a 4th bug: happiness compared the letter text with the product name. Fixed: a dispatch now records the product as the kid's wish.)
-6. **Security review fixes** (§6a), tested: another kid → refused; short on points → refused; text/plain, foreign origin and rapid letters → rejected; unknown kid → answered without spawning the elf.
-7. **Not yet verified:** the live Grok path, the `op run` / Touch ID path, and any UI.
+   - Points were spent before dispatch failed. (Moot now: chore points are removed.)
+5. **Full scripted night re-tested** at `SLEIGH_SPEED=2`: Mila gets the Dancing robot (Bolt-3), handed off at stop 2. `night_over` is **10/10** ✅. (This also caught a 4th bug: happiness compared the letter text with the product name. Fixed: a dispatch now records the product as the kid's wish.)
+6. **Security review fixes** (§6a), tested: another kid → refused; second courier → refused; text/plain, foreign origin and rapid letters → rejected; unknown kid → answered without spawning the elf.
+7. **Chore points removed** (2:45 PM). Clean re-test with 3 letters: Mila → Dancing robot, Leo → Kite, Bob → "not on the route". Both handoffs at stop 2, `night_over` **10/10** ✅. All endpoint guards re-checked ✅.
+8. **Not yet verified:** the live Grok path, the `op run` / Touch ID path, and any UI.
 
 ---
 
@@ -232,7 +234,7 @@ Ordered by demo value. **If time runs short, cut from the bottom.**
 | # | Task | Details | Owner |
 |---|---|---|---|
 | 1 | ~~Re-test the scripted night end to end~~ | ✅ Done: 10/10 | Claude |
-| 2 | **Dashboard `web/index.html`** | One page using `EventSource('/api/events')`. Left: 10 stop rows (green, red, fixed, delivered) with kid, gift and chore balance. Top: happiness X/10. Right: live agent feed (thinking, tool calls, 3 scout cards). Fingerprint overlay on `auth_requested`. Keyboard shortcuts: S start, P pause, R reset | |
+| 2 | **Dashboard `web/index.html`** | One page using `EventSource('/api/events')`. Left: 10 stop rows (green, red, fixed, delivered) with kid and gift. Top: happiness X/10. Right: live agent feed (thinking, tool calls, 3 scout cards). Fingerprint overlay on `auth_requested`. Keyboard shortcuts: S start, P pause, R reset | |
 | 3 | **Letter page `web/letter.html`** | Phone-sized "Letter to Santa" form: kid dropdown from `GET /api/children` and a wish text box, POSTing to `/api/letter`. Open it on a phone on the same Wi-Fi with `uvicorn --host 0.0.0.0` | |
 | 4 | **1Password spike** | After blockers 1 and 2: `op run --environment <id> -- python -c "import os;print('XAI_API_KEY' in os.environ)"`. Then run it from the server: does Touch ID pop up when a subprocess spawns it? Does it prompt again a few minutes later, or stay unlocked? If it stays unlocked, find how to force a prompt (e.g. `op signout`) before the demo | |
 | 5 | **Live Grok test** | `OP_ENV_ID=… uvicorn …`, send Mila's letter. Check the tool order, that the scouts return JSON, and the timing (target under 30 s). Tune the `SYSTEM` prompt in `elf/agent.py` | |

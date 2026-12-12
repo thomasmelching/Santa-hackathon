@@ -1,4 +1,4 @@
-"""Elf tools. Every rule (chore points, stock, route timing) is enforced here in code,
+"""Elf tools. Every rule (stock, route timing) is enforced here in code,
 never left to the model. Tools read the server's snapshot (data/state.json) and report
 changes back as JSON-line events on stdout; the server owns and applies all state."""
 import json
@@ -58,22 +58,6 @@ def get_child(child):
         "packed_gift": s["gift"], "new_wish": s.get("wish"),
         "status": s["status"], "sleigh_eta_min": round(s["eta"] - state["clock"], 1),
     }
-
-
-def check_chore_points(child):
-    denied = _authorized(child)
-    if denied:
-        return denied
-    state = _state()
-    s = _find_stop(state, child)
-    if not s:
-        return {"ok": False, "error": f"Unknown child {child}"}
-    cost = state["change_cost"]
-    have = s["chore_points"]
-    res = {"child": s["child"], "have": have, "cost": cost, "enough": have >= cost,
-           "chores_needed": max(0, cost - have)}
-    emit("chore_check", **res)
-    return res
 
 
 STOPWORDS = {"the", "and", "please", "want", "wish", "for", "new", "instead", "really", "would", "like", "can", "have"}
@@ -168,11 +152,7 @@ def dispatch_courier(child, shop_id, item, meet_stop_id):
         return {"ok": False, "error": f"Unknown child {child}"}
     if _DISPATCHED:
         return {"ok": False, "error": "A courier is already on the way for this letter."}
-    cost = state["change_cost"]
-    if s["chore_points"] < cost:  # enforced here, whatever order the model calls tools in
-        return {"ok": False, "error": f"{s['child']} has {s['chore_points']} chore points; a change costs {cost}."}
     _DISPATCHED.append(s["id"])
-    emit("points_spent", child=s["child"], spent=cost, left=s["chore_points"] - cost)
     emit("route_updated", child=s["child"], stop_id=s["id"], new_gift=plan["item"], shop=plan["shop"],
          shop_id=shop_id, meet_stop_id=opt["meet_stop_id"], meet_child=opt["meet_child"],
          courier_min=opt["courier_min"])
