@@ -2,6 +2,7 @@
 
 Run:  .venv/bin/uvicorn server:app --port 8000
 Env:  OP_ENV_ID=<1Password Environment id>  -> elf runs under `op run` (Touch ID, real Grok)
+      OP_ENV_FILE=op-refs.env               -> same, using op:// references to a normal 1Password item
       ELF_MODE=scripted                     -> no op, no Grok: fixed tool order (fallback)
       SLEIGH_SPEED=0.4                      -> sleigh minutes per real second
 The server process itself never holds XAI_API_KEY.
@@ -22,6 +23,7 @@ ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
 WEB = ROOT / "web"
 OP_ENV_ID = os.environ.get("OP_ENV_ID", "")
+OP_ENV_FILE = os.environ.get("OP_ENV_FILE", "")  # file of op:// references (no secrets); works with op < 2.41
 SECRET_KEYS = ("XAI_API_KEY", "OP_SERVICE_ACCOUNT_TOKEN", "FAKESTORE_PASSWORD")
 
 app = FastAPI()
@@ -32,7 +34,7 @@ S: dict = {}
 
 
 def mode():
-    if os.environ.get("ELF_MODE") == "scripted" or not OP_ENV_ID:
+    if os.environ.get("ELF_MODE") == "scripted" or not (OP_ENV_ID or OP_ENV_FILE):
         return "scripted"
     return "live"
 
@@ -172,7 +174,8 @@ async def apply(ev, ctx):
 async def run_elf(child, wish, force_scripted=False):
     use_op = mode() == "live" and not force_scripted
     py = [sys.executable, "-m", "elf.run", child, wish]
-    cmd = ["op", "run", "--environment", OP_ENV_ID, "--"] + py if use_op else py
+    op = ["op", "run", "--environment", OP_ENV_ID, "--"] if OP_ENV_ID else ["op", "run", "--env-file", OP_ENV_FILE, "--"]
+    cmd = op + py if use_op else py
     env = {k: v for k, v in os.environ.items() if k not in SECRET_KEYS}
     env["ELF_CHILD"] = child  # tools refuse to act for anyone else
     if not use_op:
