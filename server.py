@@ -319,7 +319,13 @@ async def control(req: Request):
     # start/pause/reset only from the demo laptop itself; phones on the venue Wi-Fi can only send letters
     if not req.client or req.client.host not in LOCAL_HOSTS:
         return JSONResponse({"ok": False, "error": "controls are local-only"}, status_code=403)
-    bad = _bad_request(req)  # also blocks a random web page in the laptop's browser
+    # fixed allowlist, not Host-vs-Origin: blocks DNS-rebinding pages in the laptop's browser
+    host = (req.headers.get("host") or "").rsplit(":", 1)[0].strip("[]")
+    origin = req.headers.get("origin")
+    origin_host = origin.split("://", 1)[-1].rsplit(":", 1)[0].strip("[]") if origin else None
+    if host not in LOCAL_HOSTS or (origin_host is not None and origin_host not in LOCAL_HOSTS):
+        return JSONResponse({"ok": False, "error": "controls are local-only"}, status_code=403)
+    bad = _bad_request(req)
     if bad:
         return bad
     a = (await req.json()).get("action")
