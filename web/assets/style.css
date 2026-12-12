@@ -1,0 +1,316 @@
+/* The night shift. Keep the illustrated map bright and the surrounding panels quiet. */
+:root {
+  color-scheme: dark;
+  --night: #0a1224;
+  --panel: #121f35;
+  --raised: #1c2d48;
+  --line: #2b3c57;
+  --text: #f4f7ff;
+  --dim: #a4b6d0;
+  --mint: #65e6ba;
+  --gold: #ffcf74;
+  --coral: #ff858b;
+  --ice: #94caff;
+  --gutter: clamp(12px, 1.4vw, 26px);
+  --pad: clamp(14px, 1.4vw, 26px);
+  --header: clamp(50px, 6.8vh, 68px);
+  --mono: 'SFMono-Regular', Menlo, Consolas, monospace;
+  font: 500 15px/1.4 ui-rounded, 'Avenir Next', system-ui, sans-serif;
+  background: var(--night);
+  color: var(--text);
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body, h1, h2, h3, p { margin: 0 }
+button, a.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  flex-shrink: 0;
+  font: inherit;
+  font-weight: 650;
+  font-size: 14px;
+  border: 1px solid #354965;
+  color: var(--text);
+  background: var(--raised);
+  border-radius: 9px;
+  height: 40px;
+  padding: 0 15px;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background .14s, color .14s;
+  -webkit-tap-highlight-color: transparent;
+}
+button:hover:enabled, .button:hover { background: #293f61 }
+button:active:enabled, a.button:active { transform: translateY(1px) }
+button:disabled { opacity: .48; cursor: default }
+button.primary { color: #082f2a; background: var(--mint); border-color: #91f3d2; font-weight: 750 }
+button.primary:hover:enabled { background: #94f6d5 }
+button.square { width: 40px; padding: 0 }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px }
+.icon {
+  display: block;
+  height: 19px;
+  width: 19px;
+  stroke: currentColor;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+  flex-shrink: 0;
+}
+.pixel { display: block; image-rendering: pixelated; object-fit: contain }
+.muted, .mode { font-size: 13px; font-weight: 550; color: var(--dim) }
+.dashboard {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 650px;
+  max-width: 2100px;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--gutter) var(--gutter);
+}
+.mast, .actions, .brand, .score, #hearts, .clock, h2, .panel > header, .controls, .stepper,
+.mode, #connection, #scouts > div, .switch { display: flex; align-items: center }
+.mast { justify-content: space-between; height: clamp(74px, 10vh, 104px); flex: none; padding: 0 4px }
+.brand, .actions, .score { gap: 12px }
+.brand .santa { width: 46px; filter: drop-shadow(0 3px 0 #060c18) }
+#wordmark { font-size: 0 }
+#wordmark canvas { width: clamp(155px, 13.7vw, 221px); margin-top: 6px; filter: drop-shadow(0 3px 0 #233758) }
+.score { font-size: 15px; color: #c1cfe6; font-weight: 650; gap: 15px }
+#hearts { gap: clamp(3px,.36vw,7px) }
+.heart { width: clamp(16px,1.48vw,25px) }
+.heart.filled { animation: beat .36s ease-out }
+@keyframes beat { 55% { transform: scale(1.35) } }
+#score { color: var(--text); font-size: 19px; font-variant-numeric: tabular-nums }
+.external { width: 15px; color: var(--dim) }
+.mobile { display: none }
+.panels {
+  display: grid;
+  grid-template-columns: minmax(248px, 21fr) minmax(418px, 53fr) minmax(270px, 26fr);
+  gap: var(--gutter);
+  flex: 1;
+  min-height: 0;
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.panel > header {
+  flex: none;
+  height: var(--header);
+  justify-content: space-between;
+  padding: 0 var(--pad);
+  border-bottom: 1px solid var(--line);
+}
+h2 { gap: 10px; font-size: clamp(16px,1.25vw,20px); letter-spacing: -.3px; font-weight: 700 }
+h2 .icon { color: var(--ice); width: 20px; height: 20px }
+.manifest h2 .icon { color: var(--coral) }
+.console h2 .icon { color: var(--mint); stroke-width: 2.4 }
+#stops { flex: 1; display: grid; grid-auto-rows: 1fr; overflow: auto; scrollbar-width: thin }
+.stop {
+  height: auto;
+  min-width: 0;
+  width: 100%;
+  justify-content: start;
+  padding: 0 var(--pad);
+  gap: clamp(10px, 1vw, 18px);
+  border-radius: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  position: relative;
+}
+.stop + .stop { border-top: 1px solid #24344c }
+.stop:focus-visible { outline-offset: -4px }
+.stop .num { font: 500 13px var(--mono); color: #91a6c6 }
+.stop .pixel { width: clamp(29px,2.5vw,45px); height: clamp(29px,4.5vh,48px) }
+.description { min-width: 0; flex: 1 }
+.description b { display: block; font-size: clamp(15px,1.18vw,18px); line-height: 1.35 }
+.description small { font-weight: 500; color: #b4c5de; font-size: clamp(12px, .98vw, 15px); display: block; overflow: hidden; text-overflow: ellipsis }
+.indicator, #connection::before {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  background: currentColor;
+  color: var(--mint);
+  border-radius: 50%;
+}
+.stop .icon { color: var(--mint); width: 17px }
+.stop.changed { box-shadow: inset 4px 0 #ff606c; background: #492635 }
+.changed small, .stop.changed .icon, .missed small, .stop.missed .icon { color: var(--coral) }
+.stop.transit { box-shadow: inset 4px 0 var(--gold); background: #38322f }
+.transit small, .stop.transit .icon { color: var(--gold) }
+.stop.fixed small, .stop.delivered small { color: var(--mint) }
+.stop.delivered .description b { color: #c1d5ed }
+.clock { gap: 8px; color: #e9f0ff; font: 600 14px var(--mono) }
+.clock .icon { color: var(--gold); width: 16px }
+.controls { padding: 0 var(--pad); min-height: clamp(64px,8.5vh,84px); flex: none; gap: 10px }
+#start { min-width: 132px }
+#start .icon { width: 16px; fill: currentColor }
+.stepper { padding: 0 1px; height: 40px; border-radius: 9px; background: #0d192e; border: 1px solid var(--line) }
+.stepper button { border: 0; height: 34px; width: 32px; padding: 0; border-radius: 7px; background: transparent }
+.stepper .icon { width: 16px }
+#speed { min-width: 50px; text-align: center; font: 600 13px var(--mono) }
+#routeStatus { margin-left: auto; text-align: right; font-variant-numeric: tabular-nums }
+#connection { gap: 7px }
+#connection::before { content: ''; color: var(--gold); width: 7px; height: 7px }
+#connection.online::before { color: var(--mint); box-shadow: 0 0 8px #50eea955 }
+.console > header { border: 0 }
+.switch { gap: 4px; border-radius: 10px; background: #0c172a; margin: 0 var(--pad); padding: 4px }
+.switch button, .mobile button { background: transparent; border: 0; color: var(--dim); flex: 1; height: 32px; padding: 0; border-radius: 7px; font-size: 13px }
+.switch [aria-pressed=true], .mobile [aria-pressed=true] { color: var(--text); background: #253a58 }
+.stream { flex: 1; min-height: 0; padding: 0 var(--pad); overflow-y: auto; scrollbar-color: #405373 transparent; scrollbar-width: thin; overscroll-behavior: contain }
+.empty { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; min-height: 160px }
+.empty .pixel { width: 94px; margin-bottom: 11px }
+.empty b { font-size: 16px }
+.empty p { color: var(--dim); max-width: 226px; font-size: 14px; line-height: 1.55 }
+.entry { display: flex; align-items: flex-start; gap: 11px; padding-block: 14px; font-size: 14px; line-height: 1.43; overflow-wrap: anywhere }
+.entry + .entry, .stream details + details { border-top: 1px solid var(--line) }
+.entry > .icon, .entry > .pixel { width: 19px; margin-top: 2px; flex: none; color: var(--accent) }
+.entry div { min-width: 0 }
+.entry b { color: var(--accent); font-weight: 700 }
+.entry p { color: #c1d0e7; margin-top: 3px; white-space: pre-line }
+.entry time { color: var(--dim); font-size: 12px; font-variant-numeric: tabular-nums; margin-left: auto; white-space: nowrap; line-height: 1.7 }
+.stream details { padding: 13px 0; font: 13px/1.55 var(--mono); overflow-wrap: anywhere }
+.stream summary { cursor: pointer; color: var(--ice) }
+.stream summary small { display: block; padding-left: 16px; font: 13px/1.5 system-ui; color: var(--dim); margin-top: 3px }
+.stream pre { font: 12px/1.5 var(--mono); white-space: pre-wrap; margin-bottom: 0 }
+.scouting { border-top: 1px solid var(--line); padding: clamp(12px,2vh,22px) var(--pad) 12px }
+h3 { font-size: 15px; margin-bottom: 8px }
+#scouts > div { gap: 12px; height: clamp(38px, 5.6vh, 58px); font-size: 14px }
+#scouts .pixel { width: clamp(26px, 3.6vh, 36px) }
+#scouts b { font-weight: 620 }
+#scouts small { margin-left: auto; color: var(--dim); font-size: 13px; text-align: right }
+#scouts .searching { color: var(--gold) }
+#scouts .found { color: var(--mint) }
+.mode { gap: 9px; background: #101b2f; padding: 0 var(--pad); border-top: 1px solid var(--line); height: clamp(42px,5.6vh,58px); flex: none }
+.mode .icon { width: 16px }
+
+
+.town { flex: 1; min-height: 0; position: relative; background: #cce5fa; overflow: hidden; container-type: size }
+#land, #paths, #markers, #snow { position: absolute; inset: 0; width: 100%; height: 100% }
+#land { image-rendering: pixelated }
+#snow, #sleigh { pointer-events: none }
+#paths polyline { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round }
+.track { stroke: #f6fbff; stroke-width: 8 }
+.dots { stroke: #436393; stroke-width: 4; stroke-dasharray: 3 8 }
+.traveled { stroke: #0a9977; stroke-width: 5 }
+.courierPath { stroke: #da553c; stroke-width: 4; stroke-dasharray: 2 7 }
+.marker, #sleigh {
+  position: absolute;
+  transform: translate(-50%,-50%);
+  filter: drop-shadow(0 3px 0 #15538c30);
+}
+.marker, .marker:hover:enabled {
+  border: 0; padding: 0; height: auto; border-radius: 5px; background: transparent;
+}
+.marker:hover:enabled, .marker:focus-visible, .marker:active:enabled {
+  z-index: 1; transform: translate(-50%,-50%) scale(1.14); outline-color: #28456f;
+}
+.marker .pixel { width: clamp(35px,8cqw,10cqh) }
+.shopPin .pixel { width: clamp(26px,5.7cqw,6.6cqh) }
+.house span {
+  position: absolute; top: 91%; padding: 2px 7px; color: white; border-radius: 6px;
+  font: 700 clamp(11px,2cqw,14px)/1.4 ui-rounded, system-ui, sans-serif; background: #182e50;
+  box-shadow: 0 0 0 1.5px #f3faff;
+}
+.house b { color: #adcbf1; margin-right: 5px }
+.house[data-status=changed] span { background: #bf2845; box-shadow: 0 0 0 4px #fd99aa }
+.house[data-status=fixed] span { background: #086357 }
+.house[data-status=delivered] span { background: #0a755d }
+.house[data-status=delivered] b { font-size: 0 }
+.house[data-status=delivered] b::before { content: '✓'; font-size: 12px; color: #94ffcc }
+#sleigh, .courier { transition: top .25s linear, left .25s linear }
+#sleigh .pixel { width: clamp(60px,13cqw,17cqh); filter: drop-shadow(0 1px 0 white) drop-shadow(0 -1px 0 white) }
+.flying .pixel { animation: drift 1.6s ease-in-out infinite alternate }
+@keyframes drift { to { transform: translateY(-4px) } }
+.courier, .courier:hover:enabled { border: 2px solid #ffd887; background: var(--night); border-radius: 50%; padding: 4px }
+.courier .pixel { width: 26px }
+.courier.waiting { margin-top: -28px }
+#toast {
+  position: fixed; z-index: 5; bottom: 13vh; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 12px; padding: 13px 19px; width: max-content; max-width: min(440px,85vw);
+  border-radius: 12px; border: 1px solid #4c6485; background: #102039; box-shadow: 0 6px 24px #08234045;
+  font-size: 15px; font-weight: 650; overflow-wrap: anywhere;
+}
+#toast .icon { color: var(--gold) }
+#finale {
+  position: absolute; inset: 0; background: #0c203dd9; backdrop-filter: blur(5px);
+  display: grid; justify-items: center; align-content: center; gap: 14px; text-align: center;
+}
+#finale .pixel { width: 80px }
+#finale h2 { font-size: 28px }
+#finalScore { color: var(--mint); font-size: 52px; line-height: 1 }
+dialog { width: min(405px,92vw); background: var(--panel); border: 1px solid #455876; border-radius: 17px; color: var(--text); padding: 26px; overflow-wrap: anywhere }
+dialog::backdrop { background: #060d20ad; backdrop-filter: blur(4px) }
+dialog h2 { font-size: 22px }
+dialog p { margin: 10px 0 20px; color: #bfd0e8 }
+dialog form { display: flex; gap: 10px; justify-content: flex-end }
+dialog .close { float: right; position: absolute; right: 16px; top: 16px }
+dialog .pixel { width: 65px; margin-bottom: 16px }
+dialog #detailName { padding-right: 25px }
+dialog .fingerprint { width: 56px; height: 56px; margin-bottom: 18px; color: var(--mint) }
+#confirm .primary { background: var(--coral); border-color: var(--coral); color: #450e1b }
+@media (max-width: 1180px) {
+  :root { --pad: 13px }
+  #routeStatus { font-size: 12px }
+  .controls { gap: 7px }
+  .stop { gap: 10px }
+  #start { min-width: 115px; padding: 0 9px }
+  .entry time { display: none }
+}
+@media (max-width: 1070px) and (min-width: 1001px) {
+  #routeStatus { display: none }
+}
+@media (max-width: 1000px) {
+  .dashboard { min-height: 600px }
+  .panels { display: flex }
+  .panel { flex: 1 }
+  body:not([data-panel=manifest]) .manifest, body:not([data-panel=route]) .route, body:not([data-panel=console]) .console { display: none }
+  .mobile { display: flex; padding: 3px; gap: 4px; margin-bottom: 12px; border-radius: 10px; background: var(--panel) }
+  .score { gap: 8px }
+  .score > span:first-child { display: none }
+  .brand .santa { width: 35px }
+  .actions { gap: 6px }
+  .stop { min-height: 48px }
+  .marker .pixel { width: clamp(28px,8cqw,9cqh) }
+  .shopPin .pixel { width: clamp(23px,5.8cqw,6.1cqh) }
+}
+@media (max-width: 730px) {
+  .mast { flex-wrap: wrap; height: auto; padding: 13px 0 11px; row-gap: 10px }
+  .brand { gap: 7px }
+  #wordmark canvas { width: clamp(110px,34vw,154px) }
+  .score { order: 3; width: 100%; justify-content: center }
+  .score > span:first-child { display: block; font-size: 13px }
+  #score { font-size: 15px }
+  #hearts { gap: 4px }
+  .heart { width: clamp(12px,4vw,17px) }
+  .actions a.button { height: 36px; font-size: 13px; padding: 0 9px; gap: 6px }
+  .actions .external, #expand { display: none }
+  .house span { font-size: 11px; padding: 1px 4px }
+  .controls { justify-content: space-between }
+  #routeStatus { display: none }
+  #toast { bottom: 12vh }
+}
+@media (max-width: 430px) {
+  :root { --gutter: 8px; --pad: 10px; --header: 46px }
+  .house b { display: none }
+  .stepper button { width: 25px }
+  #start { min-width: 100px; font-size: 13px; gap: 5px }
+  #speed { min-width: 44px; font-size: 12px }
+  .brand .santa { width: 30px }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, #sleigh, .courier { transition: none !important; animation: none !important }
+  #snow { display: none }
+}

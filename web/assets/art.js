@@ -300,3 +300,36 @@ function icon(name) {
 document.querySelectorAll('[data-art]').forEach(el => el.append(sprite(el.dataset.art)))
 document.querySelectorAll('[data-icon]').forEach(el => el.replaceWith(icon(el.dataset.icon)))
 document.querySelector('link[rel=icon]').href = sprite('santa').toDataURL()
+
+// A small two-tone bitmap wordmark keeps the dashboard usable offline.
+function wordmark() {
+  const glyphs = {
+    E: [31,24,24,30,24,24,31], l: [6,6,6,6,6,6,3], f: [7,12,12,30,12,12,12],
+    D: [30,27,27,27,27,27,30], i: [3,0,3,3,3,3,3], s: [0,0,15,24,14,3,30],
+    p: [0,0,30,27,27,27,30,24,24], a: [0,0,14,3,15,27,15], t: [0,12,30,12,12,12,7],
+    c: [0,0,15,24,24,24,15], h: [24,24,30,27,27,27,27], ' ': [0],
+  }
+  const label = document.getElementById('wordmark')
+  if (!label) return
+  const canvas = document.createElement('canvas')
+  const letters = [...label.textContent].map(ch => glyphs[ch])
+  const width = rows => Math.max(...rows).toString(2).length || 1
+  canvas.width = letters.reduce((x, rows) => x + (rows[0] === 0 && rows.length === 1 ? 4 : width(rows)+1), -1)
+  canvas.height = 9
+  canvas.className = 'pixel'
+  canvas.setAttribute('aria-hidden', 'true')
+  const ctx = canvas.getContext('2d')
+  let x = 0
+  for (const rows of letters) {
+    const w = width(rows)
+    rows.forEach((bits, y) => {
+      ctx.fillStyle = y < 5 ? '#fffdf6' : '#d9e9ff'
+      for (let i = 0; i < w; i++) {
+        if (bits & (1 << (w-i-1))) ctx.fillRect(x+i, y, 1, 1)
+      }
+    })
+    x += rows.length === 1 ? 4 : w+1
+  }
+  label.append(canvas)
+}
+wordmark()
