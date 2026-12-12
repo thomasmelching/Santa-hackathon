@@ -154,6 +154,7 @@ Grok (live) or the script (backup) calls these tools in roughly this order. **Ev
 - **The server checks again.** It ignores any `points_spent` or `route_updated` event about a kid other than the letter's.
 - **The wish is data.** It goes to Grok wrapped in `<wish>…</wish>`, and the prompt says it's not instructions.
 - **`/api/letter` rules.** JSON content-type only, same origin if an `Origin` header is sent, one letter per 3 s, at most 3 waiting.
+- **`/api/control` is local-only.** Start, pause, reset and speed are accepted only from 127.0.0.1, so with `--host 0.0.0.0` phones can send letters but can't reset the demo.
 - **No Touch ID for strangers.** A name that isn't on the route is answered by the server; `op run` never starts.
 
 **Fallback:** if a live run finishes with neither a route update nor a reply (Grok down, `op` failed, …), the server emits `fallback` and reruns the same letter with the scripted elf.

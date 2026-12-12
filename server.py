@@ -298,8 +298,14 @@ async def post_letter(req: Request):
     return {"ok": True}
 
 
+LOCAL_HOSTS = {"127.0.0.1", "::1", "localhost"}
+
+
 @app.post("/api/control")
 async def control(req: Request):
+    # start/pause/reset only from the demo laptop itself; phones on the venue Wi-Fi can only send letters
+    if not req.client or req.client.host not in LOCAL_HOSTS:
+        return JSONResponse({"ok": False, "error": "controls are local-only"}, status_code=403)
     a = (await req.json()).get("action")
     if a == "start":
         S["running"] = True
