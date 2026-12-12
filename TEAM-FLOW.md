@@ -32,7 +32,7 @@ Closing line: *"Nobody asks 'where's my present?' in Christmasville, because the
 | Demo script and rehearsal | 🔴 Not started | Draft is in `PLAN.md` |
 | Secret-leak check | 🟡 Partly done | Server scrubs events; still needs a deliberate test |
 | Letter abuse / prompt injection | ✅ Hardened | See §6a |
-| Repo push | 🔴 Blocked | Our GitHub access is read-only. Need write access from Thomas, or a fork |
+| Repo push | ✅ Unblocked | `vadim-vozmitsel` has push access to `thomasmelching/Santa-hackathon` |
 
 ---
 
@@ -219,7 +219,7 @@ On connect, `GET /api/events` first replays the last 300 non-state events, so a 
 | 1 | `op` CLI is 2.40.0, but `--environment` needs 2.41 or later | each laptop | `brew upgrade 1password-cli`, then confirm `op run --help` lists `--environment` |
 | 2 | No `santa-elf` 1Password Environment / xAI key yet | whoever owns the key | Create the Environment in the 1Password app and paste `XAI_API_KEY` **in the app only**. Share the Environment ID (not the key) |
 | 3 | Starter kit code isn't in the repo | Thomas | Push `elf_agent.py` so we can copy its exact xAI call shape |
-| 4 | Repo is read-only for Vadim's personal account (`vadim-vozmitsel`) | Thomas | Grant write access, or we fork |
+| 4 | ~~Repo is read-only~~ | ✅ | Resolved: `vadim-vozmitsel` has push access |
 | 5 | Judging, deadline, deliverable, must-use Grok/1Password? | anyone at the desk | Ask at check-in and record the answers in `PLAN.md` |
 
 ---
