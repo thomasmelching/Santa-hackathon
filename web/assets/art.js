@@ -199,6 +199,22 @@ const sprites = {
     '.CCCHHHHHHHCCC.',
     '....LL...LL....',
     '...HHH...HHH...'],
+  kite: [
+    '......Y......',
+    '....AAYRR....',
+    '..AAAAYRRRR..',
+    'YYYYYYYYYYYYY',
+    '.HHHHHYGGGGG.',
+    '..HHHHYGGGG..',
+    '...HHHYGGG...',
+    '....HHYGG....',
+    '.....HYG.....',
+    '......Y......',
+    '.....C.......',
+    '....RCR......',
+    '.....C.......',
+    '......C......',
+    '.....YCY.....'],
   gift: [
     '...YY.....YY...',
     '..Y..YY.YY..Y..',
@@ -261,7 +277,7 @@ function sprite(name, variant) {
 }
 
 function toy(gift) {
-  const match = /train|art|ball|telescope|puzzle|skate|bear|kit|ukulele|car|robot/i.exec(gift)
+  const match = /\b(train|art|ball|telescope|puzzle|skates?|bear|kite|kit|ukulele|car|robot)\b/i.exec(gift)
   const type = match?.[0].toLowerCase()
   return sprite(({telescope:'scope', ukulele:'uke', skates:'skate'})[type] || type || 'gift')
 }
@@ -313,8 +329,8 @@ function wordmark() {
   if (!label) return
   const canvas = document.createElement('canvas')
   const letters = [...label.textContent].map(ch => glyphs[ch])
-  const width = rows => Math.max(...rows).toString(2).length || 1
-  canvas.width = letters.reduce((x, rows) => x + (rows[0] === 0 && rows.length === 1 ? 4 : width(rows)+1), -1)
+  const width = rows => rows.length === 1 ? 3 : Math.max(...rows).toString(2).length
+  canvas.width = letters.reduce((x, rows) => x + width(rows) + 1, -1)
   canvas.height = 9
   canvas.className = 'pixel'
   canvas.setAttribute('aria-hidden', 'true')
@@ -328,7 +344,7 @@ function wordmark() {
         if (bits & (1 << (w-i-1))) ctx.fillRect(x+i, y, 1, 1)
       }
     })
-    x += rows.length === 1 ? 4 : w+1
+    x += w+1
   }
   label.append(canvas)
 }

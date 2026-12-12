@@ -156,7 +156,8 @@ h2 .icon { color: var(--ice); width: 20px; height: 20px }
 .clock .icon { color: var(--gold); width: 16px }
 .controls { padding: 0 var(--pad); min-height: clamp(64px,8.5vh,84px); flex: none; gap: 10px }
 #start { min-width: 132px }
-#start .icon { width: 16px; fill: currentColor }
+#start .icon { width: 16px }
+#start .play, #start .pause { fill: currentColor }
 .stepper { padding: 0 1px; height: 40px; border-radius: 9px; background: #0d192e; border: 1px solid var(--line) }
 .stepper button { border: 0; height: 34px; width: 32px; padding: 0; border-radius: 7px; background: transparent }
 .stepper .icon { width: 16px }
@@ -232,6 +233,7 @@ h3 { font-size: 15px; margin-bottom: 8px }
 .house[data-status=delivered] b::before { content: '✓'; font-size: 12px; color: #94ffcc }
 #sleigh, .courier { transition: top .25s linear, left .25s linear }
 #sleigh .pixel { width: clamp(60px,13cqw,17cqh); filter: drop-shadow(0 1px 0 white) drop-shadow(0 -1px 0 white) }
+#sleigh.west .pixel { scale: -1 1 }
 .flying .pixel { animation: drift 1.6s ease-in-out infinite alternate }
 @keyframes drift { to { transform: translateY(-4px) } }
 .courier, .courier:hover:enabled { border: 2px solid #ffd887; background: var(--night); border-radius: 50%; padding: 4px }
@@ -245,7 +247,7 @@ h3 { font-size: 15px; margin-bottom: 8px }
 }
 #toast .icon { color: var(--gold) }
 #finale {
-  position: absolute; inset: 0; background: #0c203dd9; backdrop-filter: blur(5px);
+  position: absolute; z-index: 2; inset: 0; background: #0c203dd9; backdrop-filter: blur(5px);
   display: grid; justify-items: center; align-content: center; gap: 14px; text-align: center;
 }
 #finale .pixel { width: 80px }

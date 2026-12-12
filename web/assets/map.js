@@ -94,8 +94,9 @@ function paintVillage(canvas, state) {
   }
 
   // Snow banks, ice and glints on the river.
-  const river = y => w*(.393 + .03*Math.cos(y/h*13) - .15*Math.max(0, y/h-.46))
-  const bridges = [.09,.356,.66,.91]
+  const river = y => w*(.393 + .03*Math.cos(y/h*13) - .15*Math.max(0, y/h-.46)
+    - .105*Math.exp(-(((y/h-.66)/.104)**2)))
+  const bridges = [.09,.356,.61,.91]
   for (let y = 0; y < h; y++) {
     const x = river(y)
     const r = 8 + Math.round(Math.sin(y*.28)+rand())
@@ -167,7 +168,7 @@ function paintVillage(canvas, state) {
   // More trees around the perimeter, with clearings at every address.
   for (let i=0;i<w*h/180;i++) {
     const x=rand()*w, y=rand()*(h+15), size=4+Math.floor(rand()*6)
-    if (Math.abs(x-river(y))<16 || Math.hypot(x-w*.5,y-h*.51)<35) continue
+    if (Math.abs(x-river(y))<18 || Math.hypot(x-w*.5,y-h*.51)<35) continue
     if (points.some(p=>Math.abs(x-p.x*w/100)<18 && Math.abs(y-p.y*h/100-5)<18)) continue
     if (Math.min(x,y,w-x,h-y)>24 && rand()>.28) continue
     if (forest.some(p=>Math.abs(p.x-x)<size+1 && Math.abs(p.y-y)<size+2)) continue
@@ -266,11 +267,15 @@ function createMap(onSelect) {
   }
 
   return state => {
+    const previousX = current?.sleigh.x
     current = state
     if (!houses.size) init(state)
     const visited = state.stops.filter(s=>s.status==='delivered')
     traveled.setAttribute('points',coords([state.workshop, ...visited, state.sleigh]))
     position(sleigh,state.sleigh)
+    if (state.clock === 0 || previousX !== state.sleigh.x) {
+      sleigh.classList.toggle('west',state.clock > 0 && state.sleigh.x < previousX)
+    }
     sleigh.classList.toggle('flying',state.running)
     for (const s of state.stops) {
       const el = houses.get(s.id)

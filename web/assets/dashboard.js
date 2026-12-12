@@ -9,7 +9,7 @@ function setText(id, value) {
   if ($(id).textContent !== value) $(id).textContent = value
 }
 const mapView = createMap(showDetails)
-const rows = new Map(), scouts = new Map()
+const rows = new Map(), scouts = new Map(), previousGifts = new Map()
 let state, selected, timer, reviewing = false, connected = false, pending = false
 let replay = true, unlocking = null, dispatchMode = null
 const local = ['127.0.0.1','localhost','[::1]'].includes(location.hostname)
@@ -22,7 +22,7 @@ function toast(symbol, text) {
 }
 
 function statusFor(s) {
-  if (s.status === 'changed') return ['changed', 'New wish · '+s.wish, 'mail']
+  if (s.status === 'changed') return ['changed', s.wish, 'mail']
   if (s.status === 'delivered') return s.happy ?
     ['delivered', s.delivered_gift, 'check'] : ['missed', s.delivered_gift, 'alert']
   if (s.status === 'fixed') return s.gift === s.wish ?
@@ -43,7 +43,8 @@ function manifest(s) {
   row.dataset.key = key
   row.className = 'stop '+cls
   const copy = node('span',null,'description')
-  copy.append(node('b',s.child),node('small',label))
+  const shortLabel = cls==='changed' ? label : label.replace(/ \([^()]*\)$/, '')
+  copy.append(node('b',s.child),node('small',shortLabel))
   row.replaceChildren(node('span',String(s.id).padStart(2,'0'),'num'),toy(s.wish || s.gift),
     copy, symbol ? icon(symbol) : node('span',null,'indicator'))
   const status = {changed:'New letter',missed:'Original gift delivered',delivered:'Delivered',
@@ -66,14 +67,16 @@ function showDetails(id) {
     box.replaceChildren(toy(stop.wish || stop.gift),title,node('p','Stop '+id+' · '+stop.street+' · '+eta),
       node('b',stop.gift))
     if (stop.status==='changed') box.append(node('p','New wish · '+stop.wish))
-    else if (courier) box.append(node('p',courier.new_gift+' from '+courier.shop+' will join the sleigh at stop '+courier.meet_stop_id+'.'))
+    else if (courier) box.append(node('p',courier.new_gift+' from '+courier.shop+' will replace this gift at stop '+courier.meet_stop_id+'.'))
     else if (stop.status==='fixed') box.append(node('p','The new gift is on the sleigh.'))
     else if (stop.note && stop.status==='planned') box.append(node('p',stop.note))
+    const original = previousGifts.get(stop.child)
+    if (original && original!==stop.gift) box.append(node('p','Previously packed · '+original))
   } else {
     const nearby = state.couriers.filter(c=>c.shop===shop.name)
     box.replaceChildren(sprite('shop'),title,node('p',shop.district+' · Toy shop'))
     for (const c of nearby) box.append(node('p',c.new_gift+' · '+(c.done?'Handed off':'Courier en route')+' at stop '+c.meet_stop_id))
-    if (!nearby.length) box.append(node('b','No pickups tonight yet.'))
+    if (!nearby.length) box.append(node('b','No pickups yet.'))
   }
   if (!$('details').open) $('details').showModal()
 }
@@ -144,6 +147,7 @@ function render(next) {
       stops.some((s,i)=>s.status!==prev?.stops[i].status || s.gift!==prev?.stops[i].gift))) showDetails(selected)
   if (count!==total) reviewing=false
   $('finale').hidden = count!==total || reviewing
+  $('markers').inert = !$('finale').hidden
   if (count===total) {
     setText('finalScore',happiness+'/'+total)
     setText('finalMessage',happiness===total ? 'Every child got their wish.' : happiness+' wishes fulfilled out of '+total+'.')
@@ -159,6 +163,7 @@ function clearFeed() {
   empty('feed','Waiting for letters','Write a letter to change a gift and watch Pip find a replacement.')
   empty('tools','No tool calls yet','Pip’s calls and results will appear here when a letter arrives.')
   idleScouts()
+  previousGifts.clear()
   unlocking = dispatchMode = null
   $('auth').close()
   $('toast').hidden = true
@@ -231,7 +236,12 @@ function onEvent(ev) {
       $('auth').close()
       break
     case 'thinking': activity(ev,'elf','Pip',ev.text); break
-    case 'tool_call': case 'tool_result': toolLog(ev); break
+    case 'tool_call': case 'tool_result':
+      if (type==='tool_result' && ev.name==='get_child' && ev.result?.ok) {
+        previousGifts.set(ev.result.child,ev.result.packed_gift)
+      }
+      toolLog(ev)
+      break
     case 'scout_started': scout(district,'Searching…','searching',ev.query); break
     case 'scout_fallback': scout(district,'Checking stock','searching'); break
     case 'scout_result': {
@@ -240,10 +250,13 @@ function onEvent(ev) {
       scout(district,text,available.length?'found':'',ev.found.map(f=>f.item+' · '+f.qty+' left').join('\n'))
       break
     }
-    case 'route_updated':
-      activity(ev,'send',child+'’s new gift is on its way',ev.new_gift+' from '+ev.shop+' · Handoff at stop '+ev.meet_stop_id+' ('+ev.meet_child+') in '+Math.ceil(ev.courier_min)+' min.','gold')
-      if (!replay) toast('send',ev.new_gift+' for '+child+' · Meet at stop '+ev.meet_stop_id)
+    case 'route_updated': {
+      const old = previousGifts.get(child)
+      const change = old && old!==ev.new_gift ? old+' → '+ev.new_gift : ev.new_gift
+      activity(ev,'send',child+'’s new gift is on its way',change+'\nThe courier from '+ev.shop+' reaches stop '+ev.meet_stop_id+' ('+ev.meet_child+') in '+Math.round(ev.courier_min)+' min.','gold')
+      if (!replay) toast('send',child+' · '+change)
       break
+    }
     case 'reply': activity(ev,'mail','Pip to '+child,message); break
     case 'handoff':
       activity(ev,'gift','Handoff at stop '+ev.at_stop,child+'’s '+ev.gift+' is on the sleigh.','mint')
@@ -282,7 +295,7 @@ $('confirm').onclose=()=>{
   if ($('confirm').returnValue==='reset') control('reset')
   $('confirm').returnValue=''
 }
-$('review').onclick=()=>{ reviewing=true; $('finale').hidden=true }
+$('review').onclick=()=>{ reviewing=true; $('finale').hidden=true; $('markers').inert=false }
 $('auth').oncancel=e=>e.preventDefault()
 document.addEventListener('keydown',e=>{
   if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]')) return
