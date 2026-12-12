@@ -272,18 +272,25 @@ def children():
              "status": s["status"]} for s in S["stops"]]
 
 
+def _bad_request(req):
+    """JSON only (blocks simple cross-site form posts) and same-origin when the browser says where it came from."""
+    if not req.headers.get("content-type", "").startswith("application/json"):
+        return JSONResponse({"ok": False, "error": "JSON only"}, status_code=415)
+    origin = req.headers.get("origin")
+    if origin and origin.split("://", 1)[-1] != req.headers.get("host"):
+        return JSONResponse({"ok": False, "error": "bad origin"}, status_code=403)
+    return None
+
+
 LETTER_GAP_S = 3.0
 _last_letter = [0.0]
 
 
 @app.post("/api/letter")
 async def post_letter(req: Request):
-    # JSON only: blocks simple cross-site form posts; plus same-origin check and a rate limit
-    if not req.headers.get("content-type", "").startswith("application/json"):
-        return JSONResponse({"ok": False, "error": "JSON only"}, status_code=415)
-    origin = req.headers.get("origin")
-    if origin and origin.split("://", 1)[-1] != req.headers.get("host"):
-        return JSONResponse({"ok": False, "error": "bad origin"}, status_code=403)
+    bad = _bad_request(req)
+    if bad:
+        return bad
     if time.monotonic() - _last_letter[0] < LETTER_GAP_S:
         return JSONResponse({"ok": False, "error": "The elves are busy; try again in a moment."}, status_code=429)
     _last_letter[0] = time.monotonic()
@@ -312,6 +319,9 @@ async def control(req: Request):
     # start/pause/reset only from the demo laptop itself; phones on the venue Wi-Fi can only send letters
     if not req.client or req.client.host not in LOCAL_HOSTS:
         return JSONResponse({"ok": False, "error": "controls are local-only"}, status_code=403)
+    bad = _bad_request(req)  # also blocks a random web page in the laptop's browser
+    if bad:
+        return bad
     a = (await req.json()).get("action")
     if a == "start":
         S["running"] = True
@@ -321,7 +331,7 @@ async def control(req: Request):
         reset()
         await broadcast({"type": "reset", "ts": time.time()})
     elif a in ("faster", "slower"):
-        S["speed"] = max(0.1, S["speed"] * (1.5 if a == "faster" else 1 / 1.5))
+        S["speed"] = min(5.0, max(0.1, S["speed"] * (1.5 if a == "faster" else 1 / 1.5)))
     return {"ok": True, "running": S["running"], "speed": S["speed"]}
 
 
