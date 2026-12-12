@@ -1,0 +1,32 @@
+{
+  "courier": {"name": "Pip the elf courier", "speed_per_min": 6, "pickup_minutes": 2},
+  "districts": [
+    {"name": "Old Town", "shops": [
+      {"id": "s1", "name": "Tinker's Toy Chest", "x": 22, "y": 40, "stock": [
+        {"item": "Teddy bear", "tags": ["plush", "bear", "teddy"], "qty": 6, "price": 25},
+        {"item": "Wind-up tin robot", "tags": ["robot", "tin", "vintage"], "qty": 1, "price": 30},
+        {"item": "Kite", "tags": ["kite", "outdoor"], "qty": 4, "price": 18}]},
+      {"id": "s2", "name": "Bramble Books & Games", "x": 10, "y": 70, "stock": [
+        {"item": "Dragon storybook", "tags": ["book", "dragon"], "qty": 9, "price": 15},
+        {"item": "Chess set", "tags": ["chess", "board game"], "qty": 3, "price": 40}]}
+    ]},
+    {"name": "Harbor", "shops": [
+      {"id": "s3", "name": "Gearbox Robotics Kids", "x": 92, "y": 44, "stock": [
+        {"item": "Dancing robot (Bolt-3)", "tags": ["robot", "dancing", "lights", "remote"], "qty": 2, "price": 55},
+        {"item": "Build-your-own robot kit", "tags": ["robot", "stem", "kit"], "qty": 5, "price": 45},
+        {"item": "Drone", "tags": ["drone", "flying"], "qty": 1, "price": 80}]},
+      {"id": "s4", "name": "Seashell Sundries", "x": 78, "y": 90, "stock": [
+        {"item": "Toy sailboat", "tags": ["boat", "water"], "qty": 3, "price": 22},
+        {"item": "Puppy plush", "tags": ["plush", "dog", "puppy"], "qty": 2, "price": 20}]}
+    ]},
+    {"name": "North Hills", "shops": [
+      {"id": "s5", "name": "Aurora Electronics", "x": 50, "y": 28, "stock": [
+        {"item": "Talking robot pal", "tags": ["robot", "talking", "ai"], "qty": 0, "price": 70},
+        {"item": "Kids walkie-talkies", "tags": ["walkie", "radio"], "qty": 4, "price": 35},
+        {"item": "Night-sky projector", "tags": ["projector", "stars"], "qty": 2, "price": 28}]},
+      {"id": "s6", "name": "Pinecone Craft Co.", "x": 30, "y": 10, "stock": [
+        {"item": "Slime lab", "tags": ["slime", "science"], "qty": 7, "price": 16},
+        {"item": "Puppet theatre", "tags": ["puppet", "theatre"], "qty": 1, "price": 48}]}
+    ]}
+  ]
+}

@@ -1,0 +1,305 @@
+"""Elf Dispatch server: owns the sleigh state, watches the mailbox, runs the elf, streams events.
+
+Run:  .venv/bin/uvicorn server:app --port 8000
+Env:  OP_ENV_ID=<1Password Environment id>  -> elf runs under `op run` (Touch ID, real Grok)
+      ELF_MODE=scripted                     -> no op, no Grok: fixed tool order (fallback)
+      SLEIGH_SPEED=0.4                      -> sleigh minutes per real second
+The server process itself never holds XAI_API_KEY.
+"""
+import asyncio
+import json
+import os
+import sys
+import time
+import uuid
+from pathlib import Path
+
+from fastapi import FastAPI, Request
+from fastapi.responses import FileResponse, StreamingResponse
+
+ROOT = Path(__file__).resolve().parent
+DATA = ROOT / "data"
+WEB = ROOT / "web"
+OP_ENV_ID = os.environ.get("OP_ENV_ID", "")
+SECRET_KEYS = ("XAI_API_KEY", "OP_SERVICE_ACCOUNT_TOKEN", "FAKESTORE_PASSWORD")
+
+app = FastAPI()
+subscribers: set[asyncio.Queue] = set()
+feed: list[dict] = []  # replay for late-joining dashboards
+S: dict = {}
+
+
+def mode():
+    if os.environ.get("ELF_MODE") == "scripted" or not OP_ENV_ID:
+        return "scripted"
+    return "live"
+
+
+def reset():
+    route = json.loads((DATA / "route.json").read_text())
+    shops = json.loads((DATA / "shops.json").read_text())
+    mps = route["minutes_per_stop"]
+    S.clear()
+    S.update({
+        "clock": 0.0, "running": False, "speed": float(os.environ.get("SLEIGH_SPEED", "0.4")),
+        "change_cost": route["change_cost"], "workshop": route["workshop"],
+        "shops": [{"id": s["id"], "name": s["name"], "x": s["x"], "y": s["y"], "district": d["name"]}
+                  for d in shops["districts"] for s in d["shops"]],
+        "stops": [{**s, "eta": (i + 1) * mps, "status": "planned", "wish": None, "note": None,
+                   "delivered_gift": None, "happy": None} for i, s in enumerate(route["stops"])],
+        "couriers": [], "busy": False, "mode": mode(),
+    })
+    feed.clear()
+    (DATA / "mailbox.json").write_text(json.dumps({"letters": []}, indent=2))
+    write_state()
+
+
+def write_state():
+    tmp = DATA / "state.json.tmp"
+    tmp.write_text(json.dumps({k: S[k] for k in ("clock", "change_cost", "stops")}))
+    tmp.replace(DATA / "state.json")
+
+
+def stop(child_or_id):
+    for s in S["stops"]:
+        if s["id"] == child_or_id or s["child"].lower() == str(child_or_id).strip().lower():
+            return s
+    return None
+
+
+def sleigh_pos():
+    pts = [S["workshop"]] + S["stops"]
+    mps = S["stops"][0]["eta"]
+    seg = min(int(S["clock"] // mps), len(pts) - 2)
+    f = min(1.0, (S["clock"] - seg * mps) / mps)
+    a, b = pts[seg], pts[seg + 1]
+    return {"x": a["x"] + (b["x"] - a["x"]) * f, "y": a["y"] + (b["y"] - a["y"]) * f}
+
+
+def snapshot():
+    happy = sum(1 for s in S["stops"] if s["happy"])
+    couriers = []
+    for c in S["couriers"]:
+        span = max(0.01, c["ready_at"] - c["start"])
+        f = max(0.0, min(1.0, (S["clock"] - c["start"]) / span))
+        couriers.append({**c, "x": c["from"]["x"] + (c["to"]["x"] - c["from"]["x"]) * f,
+                         "y": c["from"]["y"] + (c["to"]["y"] - c["from"]["y"]) * f, "progress": f})
+    return {"type": "state", "clock": round(S["clock"], 2), "running": S["running"], "speed": S["speed"],
+            "stops": S["stops"], "sleigh": sleigh_pos(), "shops": S["shops"], "workshop": S["workshop"],
+            "couriers": couriers, "happiness": happy, "total": len(S["stops"]), "busy": S["busy"],
+            "mode": S["mode"]}
+
+
+def scrub(ev):
+    txt = json.dumps(ev)
+    for k in SECRET_KEYS:
+        v = os.environ.get(k)
+        if v and v in txt:
+            return {"type": "error", "message": "event withheld: contained a secret"}
+    return ev
+
+
+async def broadcast(ev):
+    ev = scrub(ev)
+    if ev.get("type") != "state":
+        feed.append(ev)
+        del feed[:-300]
+    for q in list(subscribers):
+        q.put_nowait(ev)
+
+
+# ---------- sleigh clock ----------
+
+async def ticker():
+    last = time.monotonic()
+    while True:
+        await asyncio.sleep(0.25)
+        now = time.monotonic()
+        dt, last = now - last, now
+        if S["running"]:
+            S["clock"] += dt * S["speed"]
+            for s in S["stops"]:
+                if s["status"] in ("delivered",) or s["eta"] > S["clock"]:
+                    continue
+                # handoff: courier meets the sleigh here
+                for c in S["couriers"]:
+                    if c["meet_stop_id"] == s["id"] and not c["done"]:
+                        c["done"] = True
+                        tgt = stop(c["stop_id"])
+                        tgt["gift"] = c["new_gift"]
+                        await broadcast({"type": "handoff", "child": tgt["child"], "gift": c["new_gift"],
+                                         "at_stop": s["id"], "at_child": s["child"], "ts": time.time()})
+                wanted = s["wish"] or s["gift"]
+                s["delivered_gift"] = s["gift"]
+                s["happy"] = s["gift"] == wanted
+                s["status"] = "delivered"
+                await broadcast({"type": "delivered", "child": s["child"], "gift": s["gift"],
+                                 "happy": s["happy"], "ts": time.time()})
+            if all(s["status"] == "delivered" for s in S["stops"]):
+                S["running"] = False
+                await broadcast({"type": "night_over", "happiness": sum(1 for s in S["stops"] if s["happy"]),
+                                 "total": len(S["stops"]), "ts": time.time()})
+        write_state()
+        await broadcast(snapshot())
+
+
+# ---------- mailbox watcher + elf runner ----------
+
+async def apply(ev, ctx):
+    t = ev.get("type")
+    if t == "points_spent":
+        s = stop(ev["child"])
+        if s:
+            s["chore_points"] = ev["left"]
+    elif t == "route_updated":
+        ctx["fixed"] = True
+        s = stop(ev["stop_id"])
+        meet = stop(ev["meet_stop_id"])
+        shop = next(x for x in S["shops"] if x["id"] == ev["shop_id"])
+        s["status"], s["note"] = "fixed", f"🛷 {ev['new_gift']} via courier → stop {ev['meet_stop_id']}"
+        S["couriers"].append({"id": uuid.uuid4().hex[:6], "stop_id": s["id"], "meet_stop_id": meet["id"],
+                              "new_gift": ev["new_gift"], "shop": ev["shop"], "start": S["clock"],
+                              "ready_at": S["clock"] + ev["courier_min"], "from": {"x": shop["x"], "y": shop["y"]},
+                              "to": {"x": meet["x"], "y": meet["y"]}, "done": False})
+    elif t == "reply":
+        ctx["reply"] = ev["message"]
+
+
+async def run_elf(child, wish, force_scripted=False):
+    use_op = mode() == "live" and not force_scripted
+    py = [sys.executable, "-m", "elf.run", child, wish]
+    cmd = ["op", "run", "--environment", OP_ENV_ID, "--"] + py if use_op else py
+    env = {k: v for k, v in os.environ.items() if k not in SECRET_KEYS}
+    if not use_op:
+        env["ELF_MODE"] = "scripted"
+    if use_op:
+        await broadcast({"type": "auth_requested", "child": child, "ts": time.time(),
+                         "message": "Santa, touch the sleigh's fingerprint reader to unlock your keys."})
+    ctx = {"fixed": False, "reply": None, "ok": False}
+    proc = await asyncio.create_subprocess_exec(*cmd, cwd=ROOT, env=env, stdout=asyncio.subprocess.PIPE,
+                                                stderr=asyncio.subprocess.DEVNULL)
+    assert proc.stdout
+    async for raw in proc.stdout:
+        try:
+            ev = json.loads(raw.decode())
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            continue  # op's own output; never forwarded
+        await apply(ev, ctx)
+        if ev.get("type") == "dispatch_done":
+            ctx["ok"] = ev.get("ok", False)
+        await broadcast(ev)
+    await proc.wait()
+    return ctx
+
+
+async def handle_letter(letter):
+    child, wish = letter["child"], letter["wish"]
+    s = stop(child)
+    await broadcast({"type": "letter", "child": child, "wish": wish, "ts": time.time()})
+    if s and s["status"] != "delivered":
+        s["wish"], s["status"], s["note"] = wish, "changed", f"✉️ wants: {wish}"
+    S["busy"] = True
+    try:
+        ctx = await run_elf(child, wish)
+        if not ctx["fixed"] and not ctx["reply"] and mode() == "live":
+            await broadcast({"type": "fallback", "message": "Live elf didn't finish; backup elf taking over.",
+                             "ts": time.time()})
+            ctx = await run_elf(child, wish, force_scripted=True)
+    finally:
+        S["busy"] = False
+    if s and not ctx["fixed"] and s["status"] == "changed":
+        # change not approved / not possible: keep the packed present, show why
+        s["wish"], s["status"], s["note"] = None, "planned", f"✉️ {ctx['reply'] or 'no change possible'}"
+
+
+async def watcher():
+    path = DATA / "mailbox.json"
+    while True:
+        await asyncio.sleep(0.5)
+        try:
+            box = json.loads(path.read_text())
+        except (FileNotFoundError, json.JSONDecodeError):
+            continue
+        pending = [l for l in box["letters"] if not l.get("processed")]
+        if not pending or S["busy"]:
+            continue
+        letter = pending[0]
+        letter["processed"] = True
+        path.write_text(json.dumps(box, indent=2))
+        asyncio.create_task(handle_letter(letter))
+
+
+@app.on_event("startup")
+async def startup():
+    reset()
+    asyncio.create_task(ticker())
+    asyncio.create_task(watcher())
+
+
+# ---------- HTTP ----------
+
+@app.get("/")
+def index():
+    return FileResponse(WEB / "index.html")
+
+
+@app.get("/letter")
+def letter_page():
+    return FileResponse(WEB / "letter.html")
+
+
+@app.get("/api/children")
+def children():
+    return [{"child": s["child"], "gift": s["gift"], "chore_points": s["chore_points"],
+             "status": s["status"]} for s in S["stops"]]
+
+
+@app.post("/api/letter")
+async def post_letter(req: Request):
+    body = await req.json()
+    child = str(body.get("child", "")).strip()[:40]
+    wish = str(body.get("wish", "")).strip()[:200]
+    if not child or not wish:
+        return {"ok": False, "error": "child and wish required"}
+    path = DATA / "mailbox.json"
+    box = json.loads(path.read_text())
+    box["letters"].append({"id": uuid.uuid4().hex[:8], "child": child, "wish": wish, "sent": time.time()})
+    path.write_text(json.dumps(box, indent=2))
+    return {"ok": True}
+
+
+@app.post("/api/control")
+async def control(req: Request):
+    a = (await req.json()).get("action")
+    if a == "start":
+        S["running"] = True
+    elif a == "pause":
+        S["running"] = False
+    elif a == "reset":
+        reset()
+        await broadcast({"type": "reset", "ts": time.time()})
+    elif a in ("faster", "slower"):
+        S["speed"] = max(0.1, S["speed"] * (1.5 if a == "faster" else 1 / 1.5))
+    return {"ok": True, "running": S["running"], "speed": S["speed"]}
+
+
+@app.get("/api/events")
+async def events(req: Request):
+    q: asyncio.Queue = asyncio.Queue()
+    subscribers.add(q)
+
+    async def gen():
+        try:
+            for ev in feed:
+                yield f"data: {json.dumps(ev)}\n\n"
+            yield f"data: {json.dumps(snapshot())}\n\n"
+            while not await req.is_disconnected():
+                try:
+                    ev = await asyncio.wait_for(q.get(), 15)
+                    yield f"data: {json.dumps(ev)}\n\n"
+                except asyncio.TimeoutError:
+                    yield ": ping\n\n"
+        finally:
+            subscribers.discard(q)
+
+    return StreamingResponse(gen(), media_type="text/event-stream")
