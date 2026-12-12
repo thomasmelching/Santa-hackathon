@@ -5,3 +5,4 @@ __pycache__/
 data/state.json
 data/mailbox.json
 .playwright-mcp/
+data/.server.lock

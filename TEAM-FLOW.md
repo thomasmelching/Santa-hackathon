@@ -24,7 +24,7 @@ Closing line: *"Nobody asks 'where's my present?' in Christmasville, because the
 | Story and decisions | ✅ Locked | `PLAN.md`. Everything there can still be argued with |
 | Sample data (stops, shops) | ✅ Done | `data/route.json`, `data/shops.json` |
 | Elf tools (rules in code) | ✅ Done | `elf/tools.py` |
-| Agent loop (Grok) and scout sub-agents | 🟡 Written, **not tested against Grok** | `elf/agent.py` `run_live` and `_scout_live` |
+| Agent loop (Grok) and scout sub-agents | 🟡 Tested end to end against a **fake Grok** (`./demo.sh mock`); real Grok is with Thomas | `elf/agent.py` `run_live` and `_scout_live`. Checklist: `THOMAS-TEST.md` |
 | Scripted backup elf (no model) | ✅ Full night tested: 10/10 | `elf/agent.py` `run_scripted` |
 | Server (clock, watcher, SSE) | ✅ Works in scripted mode | `server.py` |
 | 1Password `op run` path | 🔴 Blocked, **owner: Thomas** | Needs `op` 2.41 or later and a `santa-elf` Environment |
@@ -89,6 +89,8 @@ web/
 ---
 
 ## 5. Run it locally (5 minutes)
+
+**Shortcut:** `./demo.sh backup | mock | live` sets up the venv, starts the server and prints the dashboard and phone URLs. See `THOMAS-TEST.md`.
 
 Python 3.12 is recommended. The Homebrew default 3.15 may lack wheels for some packages.
 
@@ -212,7 +214,9 @@ On connect, `GET /api/events` first replays the last 300 non-state events, so a 
 6. **Security review fixes** (§6a), tested: another kid → refused; second courier → refused; text/plain, foreign origin and rapid letters → rejected; unknown kid → answered without spawning the elf.
 7. **Chore points removed** (2:45 PM). Clean re-test with 3 letters: Mila → Dancing robot, Leo → Kite, Bob → "not on the route". Both handoffs at stop 2, `night_over` **10/10** ✅. All endpoint guards re-checked ✅.
 8. **Letter page** built and tested in a phone-sized browser (390×844): pick a kid, the packed gift is crossed out automatically, type a wish, tap the stamp. The page then shows that kid's elf progress live: scouts, shop found, courier meet stop, "on its way". It also caught a matching bug: "a robot that dances!" picked the tin robot, because "dances" didn't match "dancing". Fixed with simple stemming in `match_score`.
-9. **Not yet verified:** the live Grok path, the `op run` / Touch ID path, and any UI.
+9. **Live path tested against a fake Grok** (`tests/mock_grok.py` + `tests/bin/op` shim): letter → server → `op run` → elf → Grok API tool calls → 3 JSON-mode scouts → courier. Three letters: Mila → robot, Leo → kite, Bob refused, **10/10**. The fake key never appeared in logs or data files.
+10. **Bug: letters taken by a second server.** A stopped server kept running while a browser held its live feed open, and kept reading the shared mailbox. Fixed: one server per folder (lock file), background tasks cancelled on shutdown, `--timeout-graceful-shutdown 3` in `demo.sh`.
+11. **Not yet verified:** real Grok, the `op run` / Touch ID path, and any UI.
 
 ---
 

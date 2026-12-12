@@ -8,6 +8,7 @@ Env:  OP_ENV_ID=<1Password Environment id>  -> elf runs under `op run` (Touch ID
 The server process itself never holds XAI_API_KEY.
 """
 import asyncio
+import fcntl
 import json
 import os
 import sys
@@ -250,13 +251,33 @@ async def watcher():
 
 
 BACKGROUND: set = set()
+_LOCK = None
+
+
+def _single_instance():
+    """Two servers on one data/ folder steal each other's letters. Refuse to start a second one."""
+    global _LOCK
+    _LOCK = open(DATA / ".server.lock", "w")
+    try:
+        fcntl.flock(_LOCK, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        raise SystemExit("Another Elf Dispatch server is already running from this folder. Stop it first "
+                         "(lsof -nP -iTCP -sTCP:LISTEN | grep python), then start again.")
 
 
 @app.on_event("startup")
 async def startup():
+    _single_instance()
     reset()
     # keep strong references: asyncio holds tasks weakly, and a GC'd watcher silently stops reading letters
     BACKGROUND.update({asyncio.create_task(ticker()), asyncio.create_task(watcher())})
+
+
+@app.on_event("shutdown")
+async def shutdown():
+    # stop reading the mailbox at once, even while a dashboard still holds an SSE connection open
+    for task in BACKGROUND:
+        task.cancel()
 
 
 # ---------- HTTP ----------

@@ -1,0 +1,5 @@
+#!/bin/sh
+# Test shim for `op run ... -- cmd`: injects a FAKE key (like 1Password would) and runs cmd.
+# Only on PATH during tests. Never used in the real demo.
+while [ "$1" != "--" ] && [ $# -gt 0 ]; do shift; done; shift
+XAI_API_KEY="fake-test-key-not-real" exec "$@"

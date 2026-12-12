@@ -12,7 +12,7 @@ from . import tools
 from .tools import emit
 
 MODEL = os.environ.get("ELF_MODEL", "grok-4.7")
-BASE_URL = "https://api.x.ai/v1"
+BASE_URL = os.environ.get("XAI_BASE_URL", "https://api.x.ai/v1")  # override only for the mock-Grok test
 
 SYSTEM = """You are Pip, the dispatch elf riding in Santa's sleigh on Christmas Eve.
 A child has written to change their wish mid-route. Your job: make sure the child opens the
@@ -51,7 +51,7 @@ def _tool_schema():
 
 def _client():
     from openai import OpenAI
-    return OpenAI(api_key=os.environ["XAI_API_KEY"], base_url=BASE_URL, timeout=60)
+    return OpenAI(api_key=os.environ["XAI_API_KEY"], base_url=BASE_URL, timeout=45, max_retries=1)
 
 
 # ---------- scouts (sub-agents) ----------
@@ -136,7 +136,10 @@ def run_live(child, wish):
         if not m.tool_calls:
             return
         messages.append({"role": "assistant", "content": m.content or "",
-                         "tool_calls": [tc.model_dump() for tc in m.tool_calls]})
+                         "tool_calls": [{"id": tc.id, "type": "function",
+                                         "function": {"name": tc.function.name,
+                                                      "arguments": tc.function.arguments or "{}"}}
+                                        for tc in m.tool_calls]})
         for tc in m.tool_calls:
             try:
                 args = json.loads(tc.function.arguments or "{}")
