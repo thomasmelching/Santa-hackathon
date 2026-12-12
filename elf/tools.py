@@ -3,6 +3,7 @@ never left to the model. Tools read the server's snapshot (data/state.json) and 
 changes back as JSON-line events on stdout; the server owns and applies all state."""
 import json
 import math
+import os
 import time
 from pathlib import Path
 
@@ -30,6 +31,14 @@ def _dist(a, b):
     return math.hypot(a["x"] - b["x"], a["y"] - b["y"])
 
 
+def _authorized(child):
+    """The runner binds each dispatch to the letter's child (ELF_CHILD). The model can't pick another kid."""
+    bound = os.environ.get("ELF_CHILD", "").strip().lower()
+    if bound and str(child).strip().lower() != bound:
+        return {"ok": False, "error": f"This dispatch is only for {os.environ['ELF_CHILD']}; refusing to act for {child}."}
+    return None
+
+
 def _find_stop(state, child):
     for s in state["stops"]:
         if s["child"].lower() == str(child).strip().lower():
@@ -52,6 +61,9 @@ def get_child(child):
 
 
 def check_chore_points(child):
+    denied = _authorized(child)
+    if denied:
+        return denied
     state = _state()
     s = _find_stop(state, child)
     if not s:
@@ -62,18 +74,6 @@ def check_chore_points(child):
            "chores_needed": max(0, cost - have)}
     emit("chore_check", **res)
     return res
-
-
-def spend_chore_points(child):
-    state = _state()
-    s = _find_stop(state, child)
-    if not s:
-        return {"ok": False, "error": f"Unknown child {child}"}
-    cost = state["change_cost"]
-    if s["chore_points"] < cost:
-        return {"ok": False, "error": f"{s['child']} has {s['chore_points']} points, needs {cost}"}
-    emit("points_spent", child=s["child"], spent=cost, left=s["chore_points"] - cost)
-    return {"ok": True, "spent": cost, "left": s["chore_points"] - cost}
 
 
 STOPWORDS = {"the", "and", "please", "want", "wish", "for", "new", "instead", "really", "would", "like", "can", "have"}
@@ -115,6 +115,9 @@ SAFETY_MIN = 3  # courier must arrive at least this many sleigh-minutes before t
 
 def plan_handoff(child, shop_id, item):
     """Where can the courier meet the sleigh, at a stop Santa already makes, no later than the child's stop?"""
+    denied = _authorized(child)
+    if denied:
+        return denied
     state = _state()
     s = _find_stop(state, child)
     if not s:
@@ -146,6 +149,9 @@ def plan_handoff(child, shop_id, item):
 
 
 def dispatch_courier(child, shop_id, item, meet_stop_id):
+    denied = _authorized(child)
+    if denied:
+        return denied
     plan = plan_handoff(child, shop_id, item)
     if not plan.get("ok"):
         return plan
@@ -153,9 +159,14 @@ def dispatch_courier(child, shop_id, item, meet_stop_id):
     if not opt:
         return {"ok": False, "error": f"Stop {meet_stop_id} isn't reachable in time; use one of "
                 f"{[o['meet_stop_id'] for o in plan['all_options']]}"}
-    s = _find_stop(_state(), child)
+    state = _state()
+    s = _find_stop(state, child)
     if not s:
         return {"ok": False, "error": f"Unknown child {child}"}
+    cost = state["change_cost"]
+    if s["chore_points"] < cost:  # enforced here, whatever order the model calls tools in
+        return {"ok": False, "error": f"{s['child']} has {s['chore_points']} chore points; a change costs {cost}."}
+    emit("points_spent", child=s["child"], spent=cost, left=s["chore_points"] - cost)
     emit("route_updated", child=s["child"], stop_id=s["id"], new_gift=plan["item"], shop=plan["shop"],
          shop_id=shop_id, meet_stop_id=opt["meet_stop_id"], meet_child=opt["meet_child"],
          courier_min=opt["courier_min"])
@@ -164,5 +175,8 @@ def dispatch_courier(child, shop_id, item, meet_stop_id):
 
 
 def reply_to_child(child, message):
+    denied = _authorized(child)
+    if denied:
+        return denied
     emit("reply", child=child, message=message)
     return {"ok": True}

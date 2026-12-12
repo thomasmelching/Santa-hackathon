@@ -15,7 +15,7 @@ import uuid
 from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
@@ -147,6 +147,8 @@ async def ticker():
 
 async def apply(ev, ctx):
     t = ev.get("type")
+    if t in ("points_spent", "route_updated") and str(ev.get("child", "")).lower() != ctx["child"].lower():
+        return False  # the elf may only change the letter-writer's present
     if t == "points_spent":
         s = stop(ev["child"])
         if s:
@@ -157,12 +159,14 @@ async def apply(ev, ctx):
         meet = stop(ev["meet_stop_id"])
         shop = next(x for x in S["shops"] if x["id"] == ev["shop_id"])
         s["status"], s["note"] = "fixed", f"🛷 {ev['new_gift']} via courier → stop {ev['meet_stop_id']}"
+        s["wish"] = ev["new_gift"]  # the letter is now fulfilled by this exact product
         S["couriers"].append({"id": uuid.uuid4().hex[:6], "stop_id": s["id"], "meet_stop_id": meet["id"],
                               "new_gift": ev["new_gift"], "shop": ev["shop"], "start": S["clock"],
                               "ready_at": S["clock"] + ev["courier_min"], "from": {"x": shop["x"], "y": shop["y"]},
                               "to": {"x": meet["x"], "y": meet["y"]}, "done": False})
     elif t == "reply":
         ctx["reply"] = ev["message"]
+    return True
 
 
 async def run_elf(child, wish, force_scripted=False):
@@ -170,12 +174,13 @@ async def run_elf(child, wish, force_scripted=False):
     py = [sys.executable, "-m", "elf.run", child, wish]
     cmd = ["op", "run", "--environment", OP_ENV_ID, "--"] + py if use_op else py
     env = {k: v for k, v in os.environ.items() if k not in SECRET_KEYS}
+    env["ELF_CHILD"] = child  # tools refuse to act for anyone else
     if not use_op:
         env["ELF_MODE"] = "scripted"
     if use_op:
         await broadcast({"type": "auth_requested", "child": child, "ts": time.time(),
                          "message": "Santa, touch the sleigh's fingerprint reader to unlock your keys."})
-    ctx = {"fixed": False, "reply": None, "ok": False}
+    ctx = {"fixed": False, "reply": None, "ok": False, "child": child}
     proc = await asyncio.create_subprocess_exec(*cmd, cwd=ROOT, env=env, stdout=asyncio.subprocess.PIPE,
                                                 stderr=asyncio.subprocess.DEVNULL)
     assert proc.stdout
@@ -184,7 +189,8 @@ async def run_elf(child, wish, force_scripted=False):
             ev = json.loads(raw.decode())
         except (json.JSONDecodeError, UnicodeDecodeError):
             continue  # op's own output; never forwarded
-        await apply(ev, ctx)
+        if not await apply(ev, ctx):
+            continue
         if ev.get("type") == "dispatch_done":
             ctx["ok"] = ev.get("ok", False)
         await broadcast(ev)
@@ -196,6 +202,12 @@ async def handle_letter(letter):
     child, wish = letter["child"], letter["wish"]
     s = stop(child)
     await broadcast({"type": "letter", "child": child, "wish": wish, "ts": time.time()})
+    if not s:  # never unlock Santa's keys for a name that isn't on the route
+        names = ", ".join(x["child"] for x in S["stops"])
+        await broadcast({"type": "reply", "child": child, "ts": time.time(),
+                         "message": f"No {child} on tonight's route. Children: {names}"})
+        return
+    child = s["child"]
     if s and s["status"] != "delivered":
         s["wish"], s["status"], s["note"] = wish, "changed", f"✉️ wants: {wish}"
     S["busy"] = True
@@ -254,15 +266,33 @@ def children():
              "status": s["status"]} for s in S["stops"]]
 
 
+LETTER_GAP_S = 3.0
+_last_letter = [0.0]
+
+
 @app.post("/api/letter")
 async def post_letter(req: Request):
-    body = await req.json()
+    # JSON only: blocks simple cross-site form posts; plus same-origin check and a rate limit
+    if not req.headers.get("content-type", "").startswith("application/json"):
+        return JSONResponse({"ok": False, "error": "JSON only"}, status_code=415)
+    origin = req.headers.get("origin")
+    if origin and origin.split("://", 1)[-1] != req.headers.get("host"):
+        return JSONResponse({"ok": False, "error": "bad origin"}, status_code=403)
+    if time.monotonic() - _last_letter[0] < LETTER_GAP_S:
+        return JSONResponse({"ok": False, "error": "The elves are busy; try again in a moment."}, status_code=429)
+    _last_letter[0] = time.monotonic()
+    try:
+        body = await req.json()
+    except (json.JSONDecodeError, ValueError):
+        return JSONResponse({"ok": False, "error": "bad JSON"}, status_code=400)
     child = str(body.get("child", "")).strip()[:40]
     wish = str(body.get("wish", "")).strip()[:200]
     if not child or not wish:
         return {"ok": False, "error": "child and wish required"}
     path = DATA / "mailbox.json"
     box = json.loads(path.read_text())
+    if sum(1 for l in box["letters"] if not l.get("processed")) >= 3:
+        return JSONResponse({"ok": False, "error": "Mailbox full; try again shortly."}, status_code=429)
     box["letters"].append({"id": uuid.uuid4().hex[:8], "child": child, "wish": wish, "sent": time.time()})
     path.write_text(json.dumps(box, indent=2))
     return {"ok": True}

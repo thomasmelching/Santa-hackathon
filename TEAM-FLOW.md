@@ -23,7 +23,7 @@ Closing line: *"Nobody asks 'where's my present?' in Christmasville, because the
 | Sample data (stops, shops) | ✅ Done | `data/route.json`, `data/shops.json` |
 | Elf tools (rules in code) | ✅ Done | `elf/tools.py` |
 | Agent loop (Grok) and scout sub-agents | 🟡 Written, **not tested against Grok** | `elf/agent.py` `run_live` and `_scout_live` |
-| Scripted backup elf (no model) | ✅ Tested once, 🟡 fixes not re-tested | `elf/agent.py` `run_scripted` |
+| Scripted backup elf (no model) | ✅ Full night tested: 10/10 | `elf/agent.py` `run_scripted` |
 | Server (clock, watcher, SSE) | ✅ Works in scripted mode | `server.py` |
 | 1Password `op run` path | 🔴 Blocked | Needs `op` 2.41 or later and a `santa-elf` Environment |
 | Dashboard UI | 🔴 Not started | `web/index.html` is a placeholder |
@@ -31,6 +31,7 @@ Closing line: *"Nobody asks 'where's my present?' in Christmasville, because the
 | Intro and outro videos | 🔴 Not started | Christmas Eve and Christmas morning, about 20 s each |
 | Demo script and rehearsal | 🔴 Not started | Draft is in `PLAN.md` |
 | Secret-leak check | 🟡 Partly done | Server scrubs events; still needs a deliberate test |
+| Letter abuse / prompt injection | ✅ Hardened | See §6a |
 | Repo push | 🔴 Blocked | Our GitHub access is read-only. Need write access from Thomas, or a fork |
 
 ---
@@ -140,13 +141,20 @@ Grok (live) or the script (backup) calls these tools in roughly this order. **Ev
 | `check_chore_points(child)` | Have vs cost (`change_cost` = 5) | `enough = have >= cost` |
 | `search_shops(query)` | Starts **3 scouts in parallel** (one per district). Live scouts are Grok calls; scripted scouts use keyword matching | Stock and price are **re-checked against `shops.json`** after a live scout answers. Results are ranked by `match_score` (wish words matched), then price |
 | `plan_handoff(child, shop_id, item)` | Lists every remaining stop, up to and including the kid's, where the courier can beat the sleigh. Picks the earliest | Item must be in stock. Courier time = 2 min pickup + distance / 6 per min, and must be **at least 3 sleigh-minutes** (`SAFETY_MIN`) ahead of the sleigh |
-| `dispatch_courier(child, shop_id, item, meet_stop_id)` | Sends the courier and emits `route_updated` | Re-runs `plan_handoff`, and refuses if that stop is no longer reachable |
-| `spend_chore_points(child)` | Deducts the points | Called **only after** dispatch succeeds. Refuses if the kid doesn't have enough |
+| `dispatch_courier(child, shop_id, item, meet_stop_id)` | Sends the courier, **spends the chore points**, and emits `points_spent` + `route_updated` | Re-runs `plan_handoff` and re-checks the points in the same step. Refuses if the stop is no longer reachable or the points don't cover it |
 | `reply_to_child(child, message)` | One short message back to the kid | none |
 
-**Scripted order:** get_child → check_chore_points (refuse if short) → search_shops → plan_handoff for the top 3 in-stock items → dispatch_courier for the best → spend_chore_points → reply.
+**Scripted order:** get_child → check_chore_points (refuse if short) → search_shops → plan_handoff for the top 3 in-stock items → dispatch_courier for the best (spends the points) → reply.
 
 **Live mode:** the same flow is written into the system prompt in `elf/agent.py`. The loop allows at most 14 model turns. Each tool call is wrapped so that an exception becomes `{"ok": false, "error": "tool failed (TypeName)"}`. Raw exception text is never sent.
+
+### 6a. Guardrails against abusive letters (judges type free text)
+- **One kid per dispatch.** The server sets `ELF_CHILD` to the letter's child. Every write tool refuses any other kid, so "also change Sam's gift" in a letter does nothing.
+- **Points can't be skipped.** The model has no separate "spend" tool. `dispatch_courier` checks the points and spends them in one step.
+- **The server checks again.** It ignores any `points_spent` or `route_updated` event about a kid other than the letter's.
+- **The wish is data.** It goes to Grok wrapped in `<wish>…</wish>`, and the prompt says it's not instructions.
+- **`/api/letter` rules.** JSON content-type only, same origin if an `Origin` header is sent, one letter per 3 s, at most 3 waiting.
+- **No Touch ID for strangers.** A name that isn't on the route is answered by the server; `op run` never starts.
 
 **Fallback:** if a live run finishes with neither a route update nor a reply (Grok down, `op` failed, …), the server emits `fallback` and reruns the same letter with the scripted elf.
 
@@ -194,11 +202,13 @@ On connect, `GET /api/events` first replays the last 300 non-state events, so a 
 3. **Scripted end-to-end test** with two letters:
    - Mila asked for "a dancing robot please!". The scouts found robots in Old Town and Harbor; North Hills had one, out of stock.
    - Leo asked for "a robot" with 2 points. The elf refused: "Almost! 3 more chores…". His row reverted with the reply as a note. ✅
-4. That test found 3 bugs, now **fixed but not re-tested**:
+4. That test found 3 bugs, all **fixed and re-tested**:
    - The elf picked the worst match (a tin robot), so candidates are now ranked by `match_score`.
    - The meet stop had no slack and expired before dispatch, so `SAFETY_MIN = 3` was added.
    - Points were spent before dispatch failed, so the order is now **dispatch first, then spend**.
-5. **Not yet verified:** a full night run to `night_over` with the handoff swap, the live Grok path, the `op run` / Touch ID path, and any UI.
+5. **Full scripted night re-tested** at `SLEIGH_SPEED=2`: Mila gets the Dancing robot (Bolt-3), handed off at stop 2. Leo is refused. `night_over` is **10/10** ✅. (This also caught a 4th bug: happiness compared the letter text with the product name. Fixed: a dispatch now records the product as the kid's wish.)
+6. **Security review fixes** (§6a), tested: another kid → refused; short on points → refused; text/plain, foreign origin and rapid letters → rejected; unknown kid → answered without spawning the elf.
+7. **Not yet verified:** the live Grok path, the `op run` / Touch ID path, and any UI.
 
 ---
 
@@ -209,7 +219,7 @@ On connect, `GET /api/events` first replays the last 300 non-state events, so a 
 | 1 | `op` CLI is 2.40.0, but `--environment` needs 2.41 or later | each laptop | `brew upgrade 1password-cli`, then confirm `op run --help` lists `--environment` |
 | 2 | No `santa-elf` 1Password Environment / xAI key yet | whoever owns the key | Create the Environment in the 1Password app and paste `XAI_API_KEY` **in the app only**. Share the Environment ID (not the key) |
 | 3 | Starter kit code isn't in the repo | Thomas | Push `elf_agent.py` so we can copy its exact xAI call shape |
-| 4 | Repo is read-only for us | Thomas | Grant write access, or we fork |
+| 4 | Repo is read-only for Vadim's personal account (`vadim-vozmitsel`) | Thomas | Grant write access, or we fork |
 | 5 | Judging, deadline, deliverable, must-use Grok/1Password? | anyone at the desk | Ask at check-in and record the answers in `PLAN.md` |
 
 ---
@@ -220,7 +230,7 @@ Ordered by demo value. **If time runs short, cut from the bottom.**
 
 | # | Task | Details | Owner |
 |---|---|---|---|
-| 1 | **Re-test the scripted night end to end** | `SLEIGH_SPEED=2`: send Mila's letter, start, wait for `night_over`. Expect a `handoff` event, Mila `happy: true`, `happiness: 10` | |
+| 1 | ~~Re-test the scripted night end to end~~ | ✅ Done: 10/10 | Claude |
 | 2 | **Dashboard `web/index.html`** | One page using `EventSource('/api/events')`. Left: 10 stop rows (green, red, fixed, delivered) with kid, gift and chore balance. Top: happiness X/10. Right: live agent feed (thinking, tool calls, 3 scout cards). Fingerprint overlay on `auth_requested`. Keyboard shortcuts: S start, P pause, R reset | |
 | 3 | **Letter page `web/letter.html`** | Phone-sized "Letter to Santa" form: kid dropdown from `GET /api/children` and a wish text box, POSTing to `/api/letter`. Open it on a phone on the same Wi-Fi with `uvicorn --host 0.0.0.0` | |
 | 4 | **1Password spike** | After blockers 1 and 2: `op run --environment <id> -- python -c "import os;print('XAI_API_KEY' in os.environ)"`. Then run it from the server: does Touch ID pop up when a subprocess spawns it? Does it prompt again a few minutes later, or stay unlocked? If it stays unlocked, find how to force a prompt (e.g. `op signout`) before the demo | |
@@ -237,7 +247,7 @@ Ordered by demo value. **If time runs short, cut from the bottom.**
 
 - **Python 3.15** (Homebrew default): use a 3.12 venv.
 - **Mailbox resets on server start.** Letters sent while the server is down are lost; that's deliberate, for clean demos.
-- **One letter at a time.** The watcher waits while `busy`, so a second letter queues behind the first.
+- **One letter at a time.** The watcher waits while `busy`, so a second letter queues behind the first. Letters sent less than 3 s apart get a 429.
 - **Delivered kids:** the elf replies "Santa already stopped by!" and nothing changes.
 - **Unknown kid:** the elf replies with the list of kids on tonight's route.
 - **Sleigh timing:** 8 sleigh-minutes per stop, and Mila is stop 7 (ETA 56). Send her letter before the sleigh passes about stop 3, or no courier can make it in time.
