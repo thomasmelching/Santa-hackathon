@@ -16,6 +16,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
@@ -24,6 +25,7 @@ OP_ENV_ID = os.environ.get("OP_ENV_ID", "")
 SECRET_KEYS = ("XAI_API_KEY", "OP_SERVICE_ACCOUNT_TOKEN", "FAKESTORE_PASSWORD")
 
 app = FastAPI()
+app.mount("/assets", StaticFiles(directory=WEB / "assets"), name="assets")
 subscribers: set[asyncio.Queue] = set()
 feed: list[dict] = []  # replay for late-joining dashboards
 S: dict = {}
