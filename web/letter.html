@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Letter to Santa</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #fdfdf8;
+    --rule: #b9d3ea;
+    --margin: #e8818a;
+    --ink: #22337a;      /* ballpoint blue */
+    --pencil: #5c6470;
+    --stamp: #c8283c;
+    --pine: #1f6b4f;
+    --line: 34px;
+    --hand: "Patrick Hand", "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive;
+    --ui: "Nunito", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background: #dfe6ec;
+    font-family: var(--ui);
+    color: var(--pencil);
+    display: flex; justify-content: center;
+    padding: max(16px, env(safe-area-inset-top)) 12px 32px;
+  }
+  .sheet {
+    position: relative;
+    width: 100%; max-width: 440px;
+    background:
+      linear-gradient(to right, transparent 46px, var(--margin) 46px, var(--margin) 48px, transparent 48px),
+      repeating-linear-gradient(to bottom, var(--paper) 0, var(--paper) calc(var(--line) - 1px), var(--rule) calc(var(--line) - 1px), var(--rule) var(--line));
+    background-position: 0 0, 0 12px;
+    border-radius: 3px;
+    box-shadow: 0 1px 0 #c7ced6, 0 14px 30px -18px rgba(34, 51, 122, .45);
+    padding: 12px 18px 28px 62px;
+    min-height: 560px;
+    transition: transform .6s cubic-bezier(.5, 0, .3, 1), opacity .45s;
+  }
+  /* punched holes */
+  .sheet::before {
+    content: ""; position: absolute; left: 16px; top: 70px; width: 16px; height: 16px;
+    border-radius: 50%; background: #dfe6ec; box-shadow: 0 170px 0 #dfe6ec, 0 340px 0 #dfe6ec;
+  }
+  .hand { font-family: var(--hand); color: var(--ink); font-size: 24px; line-height: var(--line); margin: 0; }
+  .date { font-family: var(--hand); color: var(--pencil); font-size: 18px; line-height: var(--line); text-align: right; margin: 0; }
+  h1.hand { font-size: 30px; font-weight: 400; }
+  label.hint { display: block; font-size: 13px; font-weight: 600; line-height: 1.3; color: var(--pencil); margin: 2px 0 6px; }
+
+  .kids { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
+  .kid {
+    font: 22px/1 var(--hand); color: var(--ink);
+    background: transparent; border: 1.5px dashed #9fb2c7; border-radius: 999px;
+    padding: 5px 12px 4px; cursor: pointer;
+  }
+  .kid[aria-pressed="true"] { border: 2px solid var(--ink); background: #eef3fb; }
+  .kid:disabled { opacity: .4; text-decoration: line-through; cursor: not-allowed; }
+  .kid:focus-visible, .stamp:focus-visible, textarea:focus-visible { outline: 3px solid var(--pine); outline-offset: 2px; }
+
+  .packed { min-height: var(--line); }
+  .packed s { text-decoration-color: var(--stamp); text-decoration-thickness: 2px; }
+
+  textarea {
+    width: 100%; border: 0; resize: none; background: transparent;
+    font: 26px/var(--line) var(--hand); color: var(--ink);
+    padding: 0; margin: 0; min-height: calc(var(--line) * 3);
+  }
+  textarea::placeholder { color: #9fb2c7; }
+
+  .sign { text-align: right; }
+
+  .stamp {
+    display: grid; place-items: center; margin: 18px 0 0 auto;
+    width: 120px; height: 140px; cursor: pointer;
+    color: var(--stamp);
+    border: 0; padding: 7px;
+    /* perforated edge: hole pattern shows only in the 7px ring around the white face */
+    background: radial-gradient(circle at 7px 7px, transparent 4px, #fff 4.5px) 0 0 / 14px 14px;
+    filter: drop-shadow(0 2px 2px rgba(0,0,0,.18));
+    transform: rotate(4deg);
+    transition: transform .15s;
+  }
+  .stamp span {
+    background: #fff;
+    display: grid; place-items: center; width: 100%; height: 100%;
+    border: 2px solid var(--stamp); font: 800 15px/1.15 var(--ui); text-align: center; padding: 6px;
+  }
+  .stamp b { display: block; font: 34px/1 var(--hand); margin-bottom: 4px; }
+  .stamp:active { transform: rotate(0deg) scale(.96); }
+  .stamp:disabled { filter: grayscale(1); opacity: .5; cursor: not-allowed; }
+
+  .err { color: var(--stamp); font-weight: 700; font-size: 14px; min-height: 20px; margin: 10px 0 0; text-align: right; }
+
+  /* after sending: the reply card from the North Pole */
+  .reply { display: none; width: 100%; max-width: 440px; }
+  body.sent .sheet { position: absolute; transform: translateY(-120vh) rotate(-8deg); opacity: 0; pointer-events: none; }
+  body.sent .reply { display: block; }
+  .card {
+    background: #fff; border-radius: 10px; padding: 22px 20px 18px;
+    border-top: 6px solid var(--pine);
+    box-shadow: 0 14px 30px -18px rgba(31, 107, 79, .55);
+  }
+  .card h2 { font: 800 21px/1.25 var(--ui); color: var(--pine); margin: 0 0 4px; }
+  .card .sub { margin: 0 0 16px; font-size: 15px; }
+  ol.log { list-style: none; margin: 0; padding: 0; }
+  ol.log li {
+    display: grid; grid-template-columns: 26px 1fr; gap: 8px;
+    padding: 8px 0; border-top: 1px solid #edf0f3; font-size: 15px; line-height: 1.35; color: #2d3640;
+  }
+  ol.log li .i { font-size: 18px; line-height: 1.2; }
+  ol.log li.new { animation: pop .35s ease-out; }
+  ol.log li.done { color: var(--pine); font-weight: 800; }
+  ol.log li.no { color: var(--stamp); font-weight: 800; }
+  @keyframes pop { from { background: #f1f8f4; } to { background: transparent; } }
+  .again {
+    margin-top: 16px; width: 100%; padding: 12px; border-radius: 8px;
+    border: 2px solid var(--pine); background: #fff; color: var(--pine);
+    font: 800 16px var(--ui); cursor: pointer;
+  }
+  .again:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sheet, .stamp { transition: none; }
+    ol.log li.new { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<form class="sheet" id="letter" autocomplete="off">
+  <p class="date">December 24</p>
+  <h1 class="hand">Dear Santa,</h1>
+
+  <p class="hand">my name is</p>
+  <label class="hint" id="kids-hint">Tap your name</label>
+  <div class="kids" id="kids" role="group" aria-labelledby="kids-hint"></div>
+
+  <p class="hand packed" id="packed"></p>
+
+  <label class="hint" for="wish">Your new wish</label>
+  <textarea id="wish" maxlength="200" rows="3" placeholder="a robot that dances!" required></textarea>
+
+  <p class="hand sign">Love, <span id="signed">me</span></p>
+
+  <button class="stamp" id="send" type="submit" disabled>
+    <span><b>❄</b>Send to the North Pole</span>
+  </button>
+  <p class="err" id="err" role="alert"></p>
+</form>
+
+<section class="reply" aria-live="polite">
+  <div class="card">
+    <h2 id="r-title">Letter sent</h2>
+    <p class="sub" id="r-sub">Pip the dispatch elf is reading it now.</p>
+    <ol class="log" id="log"></ol>
+    <button class="again" id="again" type="button">Write another letter</button>
+  </div>
+</section>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let kids = [], chosen = null, watching = null, active = false;
+
+async function loadKids() {
+  try {
+    kids = await (await fetch('/api/children')).json();
+  } catch { $('err').textContent = "Can't reach the North Pole. Check the Wi-Fi and reload."; return; }
+  const box = $('kids'); box.innerHTML = '';
+  for (const k of kids) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'kid'; b.textContent = k.child;
+    b.setAttribute('aria-pressed', String(k.child === chosen));
+    if (k.status === 'delivered') { b.disabled = true; b.title = 'Santa already visited'; }
+    b.onclick = () => pick(k.child);
+    box.append(b);
+  }
+}
+
+function pick(name) {
+  chosen = name;
+  const k = kids.find(x => x.child === name);
+  for (const b of $('kids').children) b.setAttribute('aria-pressed', String(b.textContent === name));
+  $('packed').innerHTML = k ? `instead of the <s>${esc(k.gift.toLowerCase())}</s>, I'd like` : '';
+  $('signed').textContent = name;
+  update();
+}
+
+function update() { $('send').disabled = !(chosen && $('wish').value.trim()); }
+$('wish').addEventListener('input', update);
+
+$('letter').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('err').textContent = '';
+  $('send').disabled = true;
+  try {
+    const r = await fetch('/api/letter', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ child: chosen, wish: $('wish').value.trim() }),
+    });
+    const j = await r.json();
+    if (!j.ok) { $('err').textContent = j.error || "The letter didn't go through. Try again."; update(); return; }
+  } catch { $('err').textContent = "Can't reach the North Pole. Check the Wi-Fi and try again."; update(); return; }
+  watching = chosen; active = false;
+  $('log').innerHTML = '';
+  $('r-title').textContent = `Letter sent for ${watching}`;
+  $('r-sub').textContent = 'Pip the dispatch elf is reading it now.';
+  document.body.classList.add('sent');
+  window.scrollTo(0, 0);
+});
+
+$('again').onclick = () => {
+  document.body.classList.remove('sent');
+  watching = null; $('wish').value = ''; update(); loadKids();
+};
+
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+function add(icon, text, cls = '') {
+  const li = document.createElement('li');
+  li.className = 'new ' + cls;
+  li.innerHTML = `<span class="i" aria-hidden="true">${icon}</span><span>${esc(text)}</span>`;
+  $('log').append(li);
+}
+
+// Live progress for the letter this phone sent
+const es = new EventSource('/api/events');
+let replaying = true;
+es.onmessage = (m) => {
+  const ev = JSON.parse(m.data);
+  if (ev.type === 'state') { replaying = false; return; }
+  if (replaying || !watching) return;          // ignore history and other people's letters
+  const mine = ev.child && ev.child.toLowerCase() === watching.toLowerCase();
+  switch (ev.type) {
+    case 'letter': if (mine) add('✉️', 'Your letter arrived at the sleigh.'); break;
+    case 'auth_requested': if (mine) add('🔐', 'Santa is unlocking his keys with his fingerprint.'); break;
+    case 'dispatch_started': active = mine; break;
+    case 'scout_started': if (active) add('🧝', `A scout elf is searching ${ev.district}.`); break;
+    case 'scout_result': if (active) {
+      const hit = ev.found.find(f => f.in_stock);
+      add(hit ? '🔎' : '·', hit ? `${ev.district}: found ${hit.item} at ${hit.shop}.` : `${ev.district}: nothing on the shelf.`);
+    } break;
+    case 'route_updated': if (mine) {
+      $('r-title').textContent = `${ev.new_gift} is on its way`;
+      $('r-sub').textContent = `An elf courier is bringing it from ${ev.shop}.`;
+      add('🛷', `The courier meets Santa at stop ${ev.meet_stop_id} (${ev.meet_child}'s house) in ${Math.round(ev.courier_min)} minutes. Santa doesn't change his route.`, 'done');
+    } break;
+    case 'reply': if (mine) {
+      const fixed = $('log').querySelector('.done');
+      if (!fixed) { $('r-title').textContent = 'A note from Pip'; $('r-sub').textContent = ''; }
+      add(fixed ? '💌' : '📝', ev.message, fixed ? '' : 'no');
+    } break;
+    case 'fallback': if (watching) add('🧝', 'A backup elf is taking over.'); break;
+    case 'handoff': if (mine) add('🎁', `${ev.gift} is in Santa's sleigh.`, 'done'); break;
+    case 'delivered': if (mine) add(ev.happy ? '🎄' : '🎄', ev.happy ? `Delivered. ${ev.child} opens ${ev.gift}!` : `Delivered: ${ev.gift}.`, ev.happy ? 'done' : ''); break;
+    case 'dispatch_done': if (active) active = false; break;
+  }
+};
+
+loadKids();
+</script>
+</body>
+</html>

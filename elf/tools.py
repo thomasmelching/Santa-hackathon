@@ -60,15 +60,23 @@ def get_child(child):
     }
 
 
-STOPWORDS = {"the", "and", "please", "want", "wish", "for", "new", "instead", "really", "would", "like", "can", "have"}
+STOPWORDS = {"the", "and", "please", "want", "wish", "for", "new", "instead", "really", "would", "like",
+             "can", "have", "that", "with", "one", "some", "very", "who", "which", "toy", "get", "my"}
+
+
+def _stem(w):
+    for suf in ("ing", "es", "ed", "s"):
+        if w.endswith(suf) and len(w) - len(suf) >= 4:
+            return w[: -len(suf)]
+    return w
 
 
 def match_score(query, it):
-    """How many wish words this item matches (item name + tags). Code, not model."""
-    words = [w.strip("!?.,'\"") for w in query.lower().replace("-", " ").split()]
-    words = [w for w in words if len(w) > 2 and w not in STOPWORDS]
+    """How many wish words this item matches (item name + tags), with crude stemming. Code, not model."""
+    words = [w.strip("!?.,'\"()") for w in query.lower().replace("-", " ").split()]
+    stems = {_stem(w) for w in words if len(w) > 2 and w not in STOPWORDS}
     hay = (it["item"] + " " + " ".join(it["tags"])).lower()
-    return sum(1 for w in words if w in hay or w.rstrip("s") in hay)
+    return sum(1 for s in stems if s in hay)
 
 
 def scout_district_keyword(district, query):

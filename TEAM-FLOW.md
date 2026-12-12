@@ -27,9 +27,9 @@ Closing line: *"Nobody asks 'where's my present?' in Christmasville, because the
 | Agent loop (Grok) and scout sub-agents | 🟡 Written, **not tested against Grok** | `elf/agent.py` `run_live` and `_scout_live` |
 | Scripted backup elf (no model) | ✅ Full night tested: 10/10 | `elf/agent.py` `run_scripted` |
 | Server (clock, watcher, SSE) | ✅ Works in scripted mode | `server.py` |
-| 1Password `op run` path | 🔴 Blocked | Needs `op` 2.41 or later and a `santa-elf` Environment |
+| 1Password `op run` path | 🔴 Blocked, **owner: Thomas** | Needs `op` 2.41 or later and a `santa-elf` Environment |
 | Dashboard UI | 🔴 Not started | `web/index.html` is a placeholder |
-| Letter page (mom's phone) | 🔴 Not started | `web/letter.html` doesn't exist yet |
+| Letter page (mom's phone) | ✅ Done | `web/letter.html` at `/letter`. Notebook-paper letter, live reply card for that kid |
 | Intro and outro videos | 🔴 Not started | Christmas Eve and Christmas morning, about 20 s each |
 | Demo script and rehearsal | 🔴 Not started | Draft is in `PLAN.md` |
 | Secret-leak check | 🟡 Partly done | Server scrubs events; still needs a deliberate test |
@@ -83,7 +83,7 @@ data/
   mailbox.json     (generated, gitignored) letters; reset on server start
 web/
   index.html       PLACEHOLDER: the dashboard goes here
-  letter.html      TODO: the letter page
+  letter.html      the letter page (self-contained: inline CSS/JS, no /assets dependency)
 ```
 
 ---
@@ -211,7 +211,8 @@ On connect, `GET /api/events` first replays the last 300 non-state events, so a 
 5. **Full scripted night re-tested** at `SLEIGH_SPEED=2`: Mila gets the Dancing robot (Bolt-3), handed off at stop 2. `night_over` is **10/10** ✅. (This also caught a 4th bug: happiness compared the letter text with the product name. Fixed: a dispatch now records the product as the kid's wish.)
 6. **Security review fixes** (§6a), tested: another kid → refused; second courier → refused; text/plain, foreign origin and rapid letters → rejected; unknown kid → answered without spawning the elf.
 7. **Chore points removed** (2:45 PM). Clean re-test with 3 letters: Mila → Dancing robot, Leo → Kite, Bob → "not on the route". Both handoffs at stop 2, `night_over` **10/10** ✅. All endpoint guards re-checked ✅.
-8. **Not yet verified:** the live Grok path, the `op run` / Touch ID path, and any UI.
+8. **Letter page** built and tested in a phone-sized browser (390×844): pick a kid, the packed gift is crossed out automatically, type a wish, tap the stamp. The page then shows that kid's elf progress live: scouts, shop found, courier meet stop, "on its way". It also caught a matching bug: "a robot that dances!" picked the tin robot, because "dances" didn't match "dancing". Fixed with simple stemming in `match_score`.
+9. **Not yet verified:** the live Grok path, the `op run` / Touch ID path, and any UI.
 
 ---
 
@@ -219,8 +220,8 @@ On connect, `GET /api/events` first replays the last 300 non-state events, so a 
 
 | # | Blocker | Who | How |
 |---|---|---|---|
-| 1 | `op` CLI is 2.40.0, but `--environment` needs 2.41 or later | each laptop | `brew upgrade 1password-cli`, then confirm `op run --help` lists `--environment` |
-| 2 | No `santa-elf` 1Password Environment / xAI key yet | whoever owns the key | Create the Environment in the 1Password app and paste `XAI_API_KEY` **in the app only**. Share the Environment ID (not the key) |
+| 1 | `op` CLI is 2.40.0, but `--environment` needs 2.41 or later | Thomas (demo laptop) | `brew upgrade 1password-cli`, then confirm `op run --help` lists `--environment` |
+| 2 | No `santa-elf` 1Password Environment / xAI key yet | Thomas | Create the Environment in the 1Password app and paste `XAI_API_KEY` **in the app only**. Share the Environment ID (not the key) |
 | 3 | Starter kit code isn't in the repo | Thomas | Push `elf_agent.py` so we can copy its exact xAI call shape |
 | 4 | ~~Repo is read-only~~ | ✅ | Resolved: `vadim-vozmitsel` has push access |
 | 5 | Judging, deadline, deliverable, must-use Grok/1Password? | anyone at the desk | Ask at check-in and record the answers in `PLAN.md` |
@@ -235,8 +236,8 @@ Ordered by demo value. **If time runs short, cut from the bottom.**
 |---|---|---|---|
 | 1 | ~~Re-test the scripted night end to end~~ | ✅ Done: 10/10 | Claude |
 | 2 | **Dashboard `web/index.html`** | One page using `EventSource('/api/events')`. Left: 10 stop rows (green, red, fixed, delivered) with kid and gift. Top: happiness X/10. Right: live agent feed (thinking, tool calls, 3 scout cards). Fingerprint overlay on `auth_requested`. Keyboard shortcuts: S start, P pause, R reset | |
-| 3 | **Letter page `web/letter.html`** | Phone-sized "Letter to Santa" form: kid dropdown from `GET /api/children` and a wish text box, POSTing to `/api/letter`. Open it on a phone on the same Wi-Fi with `uvicorn --host 0.0.0.0` | |
-| 4 | **1Password spike** | After blockers 1 and 2: `op run --environment <id> -- python -c "import os;print('XAI_API_KEY' in os.environ)"`. Then run it from the server: does Touch ID pop up when a subprocess spawns it? Does it prompt again a few minutes later, or stay unlocked? If it stays unlocked, find how to force a prompt (e.g. `op signout`) before the demo | |
+| 3 | ~~Letter page `web/letter.html`~~ ✅ Done. | Phone-sized "Letter to Santa" form: kid dropdown from `GET /api/children` and a wish text box, POSTing to `/api/letter`. Open it on a phone on the same Wi-Fi with `uvicorn --host 0.0.0.0` | |
+| 4 | **1Password spike** (Thomas) | After blockers 1 and 2: `op run --environment <id> -- python -c "import os;print('XAI_API_KEY' in os.environ)"`. Then run it from the server: does Touch ID pop up when a subprocess spawns it? Does it prompt again a few minutes later, or stay unlocked? If it stays unlocked, find how to force a prompt (e.g. `op signout`) before the demo | |
 | 5 | **Live Grok test** | `OP_ENV_ID=… uvicorn …`, send Mila's letter. Check the tool order, that the scouts return JSON, and the timing (target under 30 s). Tune the `SYSTEM` prompt in `elf/agent.py` | |
 | 6 | **Secret-leak test** | Grep the feed (`curl -N …/api/events`) and the server log for the key value. Confirm the model only ever sees child, shop and stop data | |
 | 7 | **Map panel** | SVG 0–100 grid: stops, shops, sleigh dot (`state.sleigh`), courier dots (`state.couriers[].x/y`) | |
