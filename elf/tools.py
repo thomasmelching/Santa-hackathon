@@ -148,6 +148,9 @@ def plan_handoff(child, shop_id, item):
             "best": best, "detour_min": 0, "all_options": options}
 
 
+_DISPATCHED: list = []  # one courier per letter (each run is its own process)
+
+
 def dispatch_courier(child, shop_id, item, meet_stop_id):
     denied = _authorized(child)
     if denied:
@@ -163,9 +166,12 @@ def dispatch_courier(child, shop_id, item, meet_stop_id):
     s = _find_stop(state, child)
     if not s:
         return {"ok": False, "error": f"Unknown child {child}"}
+    if _DISPATCHED:
+        return {"ok": False, "error": "A courier is already on the way for this letter."}
     cost = state["change_cost"]
     if s["chore_points"] < cost:  # enforced here, whatever order the model calls tools in
         return {"ok": False, "error": f"{s['child']} has {s['chore_points']} chore points; a change costs {cost}."}
+    _DISPATCHED.append(s["id"])
     emit("points_spent", child=s["child"], spent=cost, left=s["chore_points"] - cost)
     emit("route_updated", child=s["child"], stop_id=s["id"], new_gift=plan["item"], shop=plan["shop"],
          shop_id=shop_id, meet_stop_id=opt["meet_stop_id"], meet_child=opt["meet_child"],

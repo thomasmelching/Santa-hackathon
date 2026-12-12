@@ -150,10 +150,16 @@ async def apply(ev, ctx):
     if t in ("points_spent", "route_updated") and str(ev.get("child", "")).lower() != ctx["child"].lower():
         return False  # the elf may only change the letter-writer's present
     if t == "points_spent":
+        # server does the maths; at most one spend per letter, never below zero
         s = stop(ev["child"])
-        if s:
-            s["chore_points"] = ev["left"]
+        if not s or ctx["spent"] or s["chore_points"] < S["change_cost"]:
+            return False
+        ctx["spent"] = True
+        s["chore_points"] -= S["change_cost"]
+        ev["left"] = s["chore_points"]
     elif t == "route_updated":
+        if ctx["fixed"] or not ctx["spent"]:
+            return False  # one courier per letter, and only after the points were taken
         ctx["fixed"] = True
         s = stop(ev["stop_id"])
         meet = stop(ev["meet_stop_id"])
@@ -180,7 +186,7 @@ async def run_elf(child, wish, force_scripted=False):
     if use_op:
         await broadcast({"type": "auth_requested", "child": child, "ts": time.time(),
                          "message": "Santa, touch the sleigh's fingerprint reader to unlock your keys."})
-    ctx = {"fixed": False, "reply": None, "ok": False, "child": child}
+    ctx = {"fixed": False, "reply": None, "ok": False, "child": child, "spent": False}
     proc = await asyncio.create_subprocess_exec(*cmd, cwd=ROOT, env=env, stdout=asyncio.subprocess.PIPE,
                                                 stderr=asyncio.subprocess.DEVNULL)
     assert proc.stdout
