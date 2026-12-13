@@ -1,0 +1,79 @@
+{
+  "_about": "TEST DATA for --mode test. Every store here is made up. {wish} is replaced by the kid's wanted toy. Coordinates are real spots in San Francisco so the route maths is real; nothing is looked up anywhere.",
+  "plan": {
+    "query": "TEST search: {wish}",
+    "must_words": [],
+    "avoid_words": ["gift card"],
+    "note": "TEST DATA. Fake stores, no model and no web search were used."
+  },
+  "round1": {
+    "North": [
+      {"store": "TEST STORE Union Square Toys", "address": "TEST 1 Union Square, San Francisco, CA 94108",
+       "product": "TEST {wish}", "price": "$19.99", "url": "https://example.com/test-store-union-square",
+       "stock": "listed", "evidence": "TEST: product page lists it, no stock stated"},
+      {"store": "TEST STORE Marina Playthings", "address": "TEST 2100 Chestnut St, San Francisco, CA 94123",
+       "product": "TEST {wish} deluxe", "price": "$24.50", "url": "https://example.com/test-store-marina",
+       "stock": "in_stock", "evidence": "TEST: page says in stock at this store"},
+      {"store": "TEST STORE Border Bargains", "address": "TEST 99 John Daly Blvd, San Francisco, CA 94014",
+       "product": "TEST {wish}", "price": "$9.99", "url": "https://example.com/test-store-border",
+       "stock": "in_stock", "evidence": "TEST: the map puts this address outside the city"}
+    ],
+    "Middle": [
+      {"store": "TEST STORE Mission Toy Box", "address": "TEST 900 Valencia St, San Francisco, CA 94110",
+       "product": "TEST {wish}", "price": "$21.99", "url": "https://example.com/test-store-mission",
+       "stock": "in_stock", "evidence": "TEST: page says in stock at this store"},
+      {"store": "TEST STORE Castro Cards", "address": "TEST 500 Castro St, San Francisco, CA 94114",
+       "product": "TEST {wish} gift card", "price": "$25.00", "url": "https://example.com/test-store-castro",
+       "stock": "in_stock", "evidence": "TEST: wrong kind of product, a gift card"}
+    ],
+    "West and south": [
+      {"store": "TEST STORE Oakland Outlet", "address": "TEST 1 Broadway, Oakland, CA 94607",
+       "product": "TEST {wish}", "price": "$15.00", "url": "https://example.com/test-store-oakland",
+       "stock": "pickup_today", "evidence": "TEST: address outside the city"},
+      {"store": "TEST STORE Sunset Garden Supply", "address": "TEST 2200 Irving St, San Francisco, CA 94122",
+       "product": "TEST garden hose 50 ft", "price": "$29.00", "url": "https://example.com/test-store-sunset",
+       "stock": "in_stock", "evidence": "TEST: wrong product"}
+    ]
+  },
+  "retry": {
+    "North": [
+      {"store": "TEST STORE North Beach Novelties", "address": "TEST 600 Columbus Ave, San Francisco, CA 94133",
+       "product": "TEST {wish} classic", "price": "$18.00", "url": "https://example.com/test-store-north-beach",
+       "stock": "listed", "evidence": "TEST: found on the second try, listed, no stock stated"}
+    ],
+    "Middle": [
+      {"store": "TEST STORE Noe Valley Kids", "address": "TEST 4000 24th St, San Francisco, CA 94114",
+       "product": "TEST {wish} classic", "price": "$22.00", "url": "https://example.com/test-store-noe-valley",
+       "stock": "listed", "evidence": "TEST: found on the second try, listed, no stock stated"}
+    ],
+    "West and south": [
+      {"store": "TEST STORE Stonestown Toys", "address": "TEST 3251 20th Ave, San Francisco, CA 94132",
+       "product": "TEST {wish} classic", "price": "$17.49", "url": "https://example.com/test-store-stonestown",
+       "stock": "listed", "evidence": "TEST: found on the second try, listed, no stock stated"},
+      {"store": "TEST STORE Nowhere Lane", "address": "TEST 1 Nowhere Lane, San Francisco, CA 94199",
+       "product": "TEST {wish}", "price": "$5.00", "url": "https://example.com/test-store-nowhere",
+       "stock": "in_stock", "evidence": "TEST: this address is not on the map"}
+    ]
+  },
+  "confirm": {
+    "stock": "pickup_today",
+    "evidence": "TEST: the store's own page says ready for pickup today"
+  },
+  "texts": {
+    "confirm": "TEST: Go back to {store}. Open its own page for \"{product}\" and confirm the product, the price and whether pickup or stock is stated.",
+    "retry": "TEST: Nothing from {area} passed the checks. Search again with other words and other kinds of stores.",
+    "retry_query": "TEST second search: {wish} at toy stores and big chains",
+    "pick": "TEST: top of the checked list, the store's page says pickup today and it adds the fewest minutes."
+  },
+  "geocodes": {
+    "TEST 1 Union Square, San Francisco, CA 94108": {"lat": 37.7880, "lng": -122.4075},
+    "TEST 2100 Chestnut St, San Francisco, CA 94123": {"lat": 37.8006, "lng": -122.4370},
+    "TEST 99 John Daly Blvd, San Francisco, CA 94014": {"lat": 37.6880, "lng": -122.4700},
+    "TEST 900 Valencia St, San Francisco, CA 94110": {"lat": 37.7585, "lng": -122.4212},
+    "TEST 500 Castro St, San Francisco, CA 94114": {"lat": 37.7605, "lng": -122.4350},
+    "TEST 2200 Irving St, San Francisco, CA 94122": {"lat": 37.7636, "lng": -122.4813},
+    "TEST 600 Columbus Ave, San Francisco, CA 94133": {"lat": 37.8001, "lng": -122.4101},
+    "TEST 4000 24th St, San Francisco, CA 94114": {"lat": 37.7514, "lng": -122.4330},
+    "TEST 3251 20th Ave, San Francisco, CA 94132": {"lat": 37.7285, "lng": -122.4778}
+  }
+}

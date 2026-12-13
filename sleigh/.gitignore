@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+data/kids.json
+data/state.json
+data/geocode_cache.json
+*.tmp

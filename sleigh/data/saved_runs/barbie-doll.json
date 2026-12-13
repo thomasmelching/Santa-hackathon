@@ -1,0 +1,172 @@
+{
+ "rounds": {
+  "1": [
+   {
+    "area": "North",
+    "kind": "search",
+    "query": "Barbie fashion doll toy",
+    "found": [
+     {
+      "store": "Target",
+      "address": "789 Mission St, San Francisco, CA 94103",
+      "product": "Barbie Signature Birthday Wishes Fashion Doll with Brunette Hair in Dress with Pastel Rainbow Effect",
+      "price": "$33.49",
+      "url": "https://www.target.com/c/pop-culture-collectibles/barbie/-/N-be7kiZ9ipyf",
+      "stock": "listed",
+      "evidence": "Target lists this Barbie fashion doll at $33.49; no Metreon stock stated.",
+      "area": "North"
+     },
+     {
+      "store": "Macy's Union Square",
+      "address": "170 O'Farrell St, San Francisco, CA 94102",
+      "product": "Barbie 2026 Holiday 13\" Collectible Blonde Hair Fashion Doll",
+      "price": "$44.09",
+      "url": "https://www.macys.com/shop/toys/dolls-dollhouses/Doll_type,Special_offers/Collectible%20Dolls,Limited-Time%20Special?id=210293",
+      "stock": "listed",
+      "evidence": "Macy's lists Current price $44.09; store page has Toys R Us, no item stock.",
+      "area": "North"
+     }
+    ],
+    "error": ""
+   },
+   {
+    "area": "Middle",
+    "kind": "search",
+    "query": "Barbie fashion doll toy",
+    "found": [
+     {
+      "store": "Walgreens",
+      "address": "1333 Castro St, San Francisco, CA 94114",
+      "product": "Barbie Glitz Doll",
+      "price": "",
+      "url": "https://www.walgreens.com/q/barbie+dolls",
+      "stock": "listed",
+      "evidence": "Walgreens lists Barbie Glitz Doll; no stock shown for this store.",
+      "area": "Middle"
+     },
+     {
+      "store": "Walgreens",
+      "address": "2690 Mission St, San Francisco, CA 94110",
+      "product": "Barbie Color Reveal Mermaid Doll Assorted",
+      "price": "",
+      "url": "https://www.walgreens.com/q/barbie+dolls",
+      "stock": "listed",
+      "evidence": "Walgreens lists Barbie Color Reveal Mermaid Doll Assorted; no store stock stated.",
+      "area": "Middle"
+     }
+    ],
+    "error": ""
+   },
+   {
+    "area": "West and south",
+    "kind": "search",
+    "query": "Barbie fashion doll toy",
+    "found": [
+     {
+      "store": "Target",
+      "address": "285 Winston Dr, San Francisco, CA 94132",
+      "product": "Barbie Mariah Carey Doll, Barbie Signature, Fashion Doll With Santa Outfit",
+      "price": "$79.99",
+      "url": "https://corporate.target.com/news-features/article/2026/12/target-top-toys-games-collectibles-adults-2026",
+      "stock": "listed",
+      "evidence": "Target lists Barbie Mariah Carey Doll, Barbie Signature, Fashion Doll With Santa Outfit, $79.99",
+      "area": "West and south"
+     },
+     {
+      "store": "Walgreens",
+      "address": "2050 IRVING ST, San Francisco, CA 94122",
+      "product": "Barbie Family & Friends Malibu Doll & Accessories",
+      "price": "$19.99",
+      "url": "https://www.walgreens.com/q/barbie+dolls",
+      "stock": "listed",
+      "evidence": "Walgreens lists Barbie Family & Friends Malibu Doll & Accessories at $19.99",
+      "area": "West and south"
+     }
+    ],
+    "error": ""
+   }
+  ],
+  "2": [
+   {
+    "area": "Middle",
+    "kind": "confirm",
+    "query": "Barbie Glitz Doll",
+    "found": [
+     {
+      "store": "Walgreens",
+      "address": "1333 Castro St, San Francisco, CA 94114",
+      "product": "Barbie Glitz Doll",
+      "price": "",
+      "url": "https://www.walgreens.com/q/barbie+dolls",
+      "stock": "listed",
+      "evidence": "Walgreens page lists “Barbie Glitz Doll”; price and stock for 1333 Castro St are not stated.",
+      "area": "Middle"
+     }
+    ],
+    "error": "",
+    "store_key": "walgreens|1333 castro st san francisco ca 94114",
+    "sells_it": "yes"
+   }
+  ]
+ },
+ "followups": [
+  {
+   "area": "Middle",
+   "kind": "confirm",
+   "text": "Go to Walgreens' own page for the Barbie Glitz Doll and confirm the product, the price, and whether pickup or stock is stated.",
+   "query": "Barbie Glitz Doll",
+   "store_key": "walgreens|1333 castro st san francisco ca 94114"
+  }
+ ],
+ "plan": {
+  "query": "Barbie fashion doll toy",
+  "must_words": [
+   "barbie",
+   "doll"
+  ],
+  "avoid_words": [
+   "dvd",
+   "movie",
+   "game",
+   "book",
+   "costume",
+   "puzzle"
+  ],
+  "note": "A Barbie fashion doll toy, not movies, games, books, costumes, or puzzles."
+ },
+ "wish": "Barbie doll",
+ "slug": "barbie-doll",
+ "saved_at": 1797119482.7326322,
+ "saved_at_text": "2026-12-12 15:51:22",
+ "model": "grok-4.7",
+ "pick_store": "Walgreens",
+ "pick_address": "1333 Castro St, San Francisco, CA 94114",
+ "pick_product": "Barbie Glitz Doll",
+ "pick_reason": "Top of the checked list: Walgreens has \"Barbie Glitz Doll\", the store lists it, and it adds 2.1 minutes to the route.",
+ "geocodes": {
+  "789 mission st, san francisco, ca 94103": {
+   "lat": 37.7846295,
+   "lng": -122.403758
+  },
+  "170 o'farrell st, san francisco, ca 94102": {
+   "lat": 37.7873246,
+   "lng": -122.4075665
+  },
+  "1333 castro st, san francisco, ca 94114": {
+   "lat": 37.750853,
+   "lng": -122.4336864
+  },
+  "2690 mission st, san francisco, ca 94110": {
+   "lat": 37.754036,
+   "lng": -122.4189907
+  },
+  "285 winston dr, san francisco, ca 94132": {
+   "lat": 37.7265142,
+   "lng": -122.4774988
+  },
+  "2050 irving st, san francisco, ca 94122": {
+   "lat": 37.7636358,
+   "lng": -122.4800039
+  }
+ }
+}

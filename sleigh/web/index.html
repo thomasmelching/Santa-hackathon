@@ -1,0 +1,1814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sleigh Ops: Santa's dashboard and the agent monitor</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* Everything is sized in rem. 1rem = 16px on a 1440x900 window and scales with the window,
+   so the page always has at least 1440x900 "design pixels" and never needs scrolling. */
+html{font-size:min(1.1111vw,1.7778vh)}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{height:100%;margin:0}
+body{display:grid;grid-template-rows:25rem minmax(0,1fr);grid-template-columns:minmax(0,1fr);background:#f3f5f7;overflow:hidden}
+
+/* =====================================================================
+   A. Santa's sleigh dashboard: themed, first-person
+   ===================================================================== */
+.pov{
+  --lacquer:#6e1218; --brass:#c39a45; --brass-deep:#7c5a1c; --brass-hi:#ecd592;
+  --enamel:#f2e8d0; --enamel-shade:#e6d9b8; --ink:#2a1c12; --ink-soft:#6b5a48; --rule:rgba(42,28,18,.2);
+  --holly:#1f7a4d; --signal:#c8281e;
+  --cowl:6.7rem; --stops:41rem; --clear:calc(var(--stops) + 1.25rem);
+  position:relative;overflow:hidden;min-height:0;min-width:0;
+  font-family:"Futura","Avenir Next","Century Gothic","Trebuchet MS",sans-serif;font-weight:500;color:var(--ink);
+  background:linear-gradient(#050920 0%,#0f1a47 42%,#263a76 74%,#5a6ca3 100%);
+}
+.sky{position:absolute;inset:0 0 calc(var(--cowl) - .75rem) 0;overflow:hidden}
+.star{position:absolute;border-radius:50%;background:#fff}
+.star.tw{animation:twinkle 3.4s ease-in-out infinite}
+.moon{
+  position:absolute;left:44%;top:7%;width:4rem;height:4rem;border-radius:50%;
+  background:radial-gradient(circle at 38% 36%,#fffbe8,#efe4bd 70%);
+  box-shadow:0 0 4.4rem 1.6rem rgba(246,239,210,.22),0 0 1.1rem .25rem rgba(246,239,210,.5);
+}
+.cloud{position:absolute;height:1.4rem;border-radius:50%;background:rgba(170,190,235,.16);filter:blur(.45rem)}
+.hills{
+  position:absolute;left:0;right:0;bottom:0;height:5.2rem;
+  background:
+    radial-gradient(46% 100% at 14% 100%,#1b2a55 0 99%,transparent 100%),
+    radial-gradient(52% 78% at 55% 100%,#22346a 0 99%,transparent 100%),
+    radial-gradient(40% 92% at 92% 100%,#18264f 0 99%,transparent 100%);
+}
+.light{position:absolute;width:2px;height:2px;border-radius:50%;background:#ffd98a;box-shadow:0 0 5px 1px rgba(255,200,110,.8)}
+.flake{
+  position:absolute;left:calc((100% - var(--clear)) / 2);top:30%;width:3px;height:3px;border-radius:50%;background:#fff;opacity:0;
+  animation:fly var(--d) linear infinite;animation-delay:var(--delay);
+}
+.team{position:absolute;left:0;top:0;height:100%;width:calc(100% - var(--clear))}
+.bob{animation:bob 1.5s ease-in-out infinite}
+.pov.parked .bob,.pov.parked .flake{animation-play-state:paused}
+@keyframes twinkle{50%{opacity:.15}}
+@keyframes bob{50%{transform:translateY(-5px)}}
+@keyframes fly{
+  0%{transform:translate(0,0) scale(.2);opacity:0}
+  18%{opacity:.75}
+  100%{transform:translate(var(--dx),var(--dy)) scale(1.9);opacity:0}
+}
+
+/* the dash under the view */
+.cowl{
+  position:absolute;left:-2%;right:-2%;bottom:0;height:var(--cowl);
+  padding:0 calc(2% + var(--clear) + 1rem) .5rem calc(2% + 1.4rem);
+  background:linear-gradient(#931b25,var(--lacquer) 78%);
+  border-top:.3rem solid var(--brass);border-radius:50% 50% 0 0 / 1.9rem 1.9rem 0 0;
+  box-shadow:0 -.75rem 1.9rem rgba(0,0,0,.5),inset 0 3px 0 rgba(236,213,146,.55);
+  display:flex;justify-content:space-between;align-items:flex-end;gap:1.1rem;
+}
+.plate{
+  position:absolute;left:calc(2% / 1.04 + (100% / 1.04 - var(--clear)) / 2);top:-.2rem;transform:translate(-50%,-50%);
+  background:linear-gradient(160deg,var(--brass-hi),var(--brass) 45%,var(--brass-deep));
+  color:#3a2a0c;font-family:"Copperplate","Copperplate Gothic Light","Big Caslon",Georgia,serif;font-size:.9rem;letter-spacing:.06em;white-space:nowrap;
+  padding:.2rem 1rem .12rem;border-radius:.25rem;box-shadow:0 3px 8px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.5);
+}
+.gauges{display:flex;gap:.7rem;color:var(--enamel);flex:none}
+.gauge{text-align:center;width:5.3rem}
+.gauge svg{width:3.1rem;height:3.1rem;display:block;margin:0 auto .15rem;filter:drop-shadow(0 4px 5px rgba(0,0,0,.45))}
+.gauge .needle{transform-origin:40px 40px;transition:transform 1.2s cubic-bezier(.3,1.3,.5,1)}
+.gauge-name{font-size:.69rem;opacity:.75;line-height:1.1;white-space:nowrap}
+.gauge-val{font-size:.95rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nextbox{
+  flex:1 1 0;min-width:0;max-width:19rem;align-self:flex-end;margin-bottom:.1rem;
+  background:linear-gradient(160deg,var(--brass-hi),var(--brass) 30%,var(--brass-deep));padding:.2rem;border-radius:.55rem;
+  box-shadow:0 4px 8px rgba(0,0,0,.45);
+}
+.nextface{background:var(--enamel);border-radius:.4rem;padding:.3rem .65rem .35rem;box-shadow:inset 0 2px 5px rgba(42,28,18,.3);min-width:0}
+.nextface div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.next-label{font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft)}
+.next-who{font-size:1.15rem;font-weight:700;line-height:1.2}
+.next-what{font-size:.78rem;color:var(--ink-soft);line-height:1.25}
+.padwrap{text-align:center;color:var(--enamel);flex:none;width:6.6rem}
+.pad{
+  width:3.5rem;height:3.5rem;border-radius:50%;border:.25rem solid var(--brass);background:var(--enamel-shade);
+  color:var(--ink);display:grid;place-items:center;position:relative;overflow:hidden;margin:0 auto .2rem;
+  box-shadow:0 4px 8px rgba(0,0,0,.45),inset 0 2px 5px rgba(42,28,18,.35);transition:background .2s,color .2s;
+}
+.pad svg{width:2.1rem;height:2.1rem}
+.pad.needs{animation:ask 1s ease-in-out infinite;background:#ffe2a6}
+.pad.granted{background:var(--holly);color:#fff}
+.pad-name{font-size:.69rem;opacity:.75;line-height:1.1;white-space:nowrap}
+.pad-state{font-size:.82rem;font-weight:700;line-height:1.2;white-space:nowrap}
+@keyframes ask{50%{box-shadow:0 0 0 .55rem rgba(255,182,55,.45),0 0 1.6rem .5rem rgba(255,182,55,.5)}}
+
+/* the stop list: a tall screen mounted on the right of the dash */
+.stops-panel{
+  position:absolute;top:.7rem;right:1rem;bottom:.5rem;width:var(--stops);z-index:4;
+  background:linear-gradient(160deg,var(--brass-hi),var(--brass) 30%,var(--brass-deep));
+  padding:.3rem;border-radius:.85rem;display:flex;box-shadow:0 .9rem 1.9rem -.5rem rgba(0,0,0,.75);
+}
+.stops-face{flex:1;min-width:0;min-height:0;background:var(--enamel);border-radius:.6rem;box-shadow:inset 0 2px 6px rgba(42,28,18,.28);display:flex;flex-direction:column;overflow:hidden}
+.stops-head{display:flex;justify-content:space-between;align-items:baseline;gap:.6rem;padding:.4rem .85rem .3rem;border-bottom:1px solid var(--rule);flex:none}
+.stops-head h2{font-size:1rem;margin:0;font-weight:700;white-space:nowrap}
+.stops-head div{font-size:.8rem;color:var(--ink-soft);white-space:nowrap}
+.stops-head b{color:var(--ink);font-variant-numeric:tabular-nums}
+#stops{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.stops-empty{margin:auto;color:var(--ink-soft);font-size:.9rem;text-align:center;padding:1rem}
+.row{
+  flex:1 1 0;min-height:1.2rem;max-height:2.4rem;
+  display:grid;grid-template-columns:.7rem 1.45rem 3.5rem minmax(0,1fr) minmax(0,1.5fr) auto 4.3rem;gap:.5rem;align-items:center;
+  padding:0 .75rem;font-size:.84rem;border-bottom:1px solid rgba(42,28,18,.09);position:relative;
+}
+.row > span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.dot{width:.6rem;height:.6rem;border-radius:50%;background:var(--holly)}
+.num{font-variant-numeric:tabular-nums;color:var(--ink-soft);font-weight:700}
+.kid{font-weight:700}
+.addr{color:var(--ink-soft)}
+.gift s{opacity:.7}
+.gift .to{font-weight:700}
+.gift .sub{color:var(--ink-soft);font-size:.9em}
+.eta{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink-soft)}
+.stat{font-size:.7rem;font-weight:700;border-radius:.25rem;padding:.08rem .4rem;max-width:13.5rem;justify-self:end;color:var(--holly);border:1px solid currentColor}
+.row.next{background:rgba(236,213,146,.55);box-shadow:inset .3rem 0 0 var(--brass-deep)}
+.row.next .dot{border-radius:0;width:.7rem;height:.75rem;clip-path:polygon(0 0,100% 50%,0 100%);background:var(--lacquer)}
+.row.next .eta{color:var(--ink);font-weight:700}
+/* the moment the demo turns on: nobody should miss this row */
+.row.changed{
+  flex-grow:1.55;max-height:3.1rem;background:var(--signal);color:#fff;font-size:.98rem;font-weight:700;
+  box-shadow:inset .45rem 0 0 #ffd24a;animation:alarm 1s ease-in-out infinite;z-index:1;border-bottom-color:rgba(255,255,255,.4);
+}
+.row.changed .dot{background:#ffd24a;animation:throb 1s ease-in-out infinite}
+.row.changed .addr{display:none}
+.row.changed .gift{grid-column:4 / span 2;display:flex;flex-direction:column;justify-content:center;line-height:1.15}
+.row.changed .gift div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row.changed .gift .at{font-size:.68rem;font-weight:500;color:#ffe1dc}
+.row.changed .eta{font-size:.84rem;font-weight:500}
+.row.resolved .addr{display:none}
+.row.resolved .gift{grid-column:4 / span 2;display:flex;flex-direction:column;justify-content:center;line-height:1.1}
+.row.resolved .gift div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row.resolved .gift .chg{font-weight:700;color:var(--holly)}
+.row.resolved .gift .at{font-size:.62rem;color:var(--ink-soft)}
+.row.changed .num,.row.changed .eta{color:#ffe1dc}
+.row.changed .stat{background:#fff;color:var(--signal);border-color:#fff;font-size:.74rem;letter-spacing:.04em;text-transform:uppercase}
+.row.resolved .dot{background:var(--holly);box-shadow:0 0 0 .14rem rgba(31,122,77,.3)}
+.row.resolved .gift .to{color:var(--holly)}
+.row.resolved .stat{background:var(--holly);color:#fff;border-color:var(--holly)}
+.row.unresolved{box-shadow:inset .3rem 0 0 #b96a00;background:rgba(185,106,0,.12)}
+.row.unresolved .dot{background:#b96a00}
+.row.unresolved .stat{color:#8a4f00}
+.row.delivered{flex:0 1 1.3rem;font-size:.72rem;opacity:.72}
+.row.delivered .dot{background:#8f8676}
+.row.delivered .stat{color:var(--ink-soft);border-color:transparent;padding-right:0}
+.row.delivered.wrong .stat{color:var(--signal)}
+.row.pickup{background:rgba(195,154,69,.3)}
+.row.pickup .dot{background:var(--brass-deep);border-radius:.12rem}
+.row.pickup .kid{font-weight:700;color:var(--brass-deep)}
+.row.pickup .stat{background:var(--holly);color:#fff;border-color:var(--holly)}
+.row.pickup.done{flex:0 1 1.3rem;font-size:.72rem;opacity:.72;background:none}
+.row.pickup.done .stat{background:none;color:var(--ink-soft);border-color:transparent;padding-right:0}
+.row.fresh{animation:land 2.6s ease-out}
+.eta.shift{animation:nudge 2.4s ease-out}
+@keyframes throb{50%{transform:scale(1.5);opacity:.6}}
+@keyframes alarm{50%{background:#e2382c;box-shadow:inset .45rem 0 0 #ffd24a,0 0 1.1rem .15rem rgba(255,70,50,.75)}}
+@keyframes land{0%{background:rgba(31,122,77,.75);transform:translateX(1.2rem)}35%{transform:none}}
+@keyframes nudge{0%,55%{color:#a35f00;font-weight:700}}
+
+/* full-width band: Santa has to touch the fingerprint reader */
+.band{
+  position:absolute;left:0;right:0;top:4.4rem;z-index:3;padding:1rem calc(var(--clear) + 1rem) 1rem 1.5rem;
+  display:flex;align-items:center;justify-content:center;gap:1.2rem;color:#2a1c12;
+  background:#ffcf5a;border-top:.3rem solid #fff3c8;border-bottom:.3rem solid #b97a00;
+  box-shadow:0 0 0 100vmax rgba(5,9,32,.38),0 .8rem 2.2rem rgba(0,0,0,.6);animation:bandin .25s ease-out;
+}
+.band svg{width:4.2rem;height:4.2rem;flex:none}
+.band.ask svg{animation:throb 1.1s ease-in-out infinite}
+.band b{display:block;font-size:1.7rem;line-height:1.15;font-weight:700}
+.band span{display:block;font-size:1rem;margin-top:.25rem;opacity:.85}
+.band.ok{background:#1f7a4d;color:#fff;border-top-color:#8fe0b5;border-bottom-color:#0e4a2c}
+.band.bad{background:#c8281e;color:#fff;border-top-color:#ffb3ab;border-bottom-color:#7d130c}
+@keyframes bandin{0%{transform:translateY(-.8rem)}}
+.finale{
+  position:absolute;left:0;top:0;bottom:var(--cowl);width:calc(100% - var(--clear));z-index:2;
+  display:grid;place-items:center;background:rgba(5,9,32,.55);
+}
+.plaque{
+  background:linear-gradient(160deg,var(--brass-hi),var(--brass) 40%,var(--brass-deep));padding:.35rem;border-radius:1rem;
+  box-shadow:0 1rem 2.5rem rgba(0,0,0,.7);text-align:center;animation:bandin .4s ease-out;
+}
+.plaque > div{background:var(--enamel);border-radius:.75rem;padding:1rem 2.4rem 1.1rem}
+.plaque small{display:block;font-size:.8rem;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-soft)}
+.plaque b{display:block;font-size:2.6rem;line-height:1.1;margin:.2rem 0;font-variant-numeric:tabular-nums}
+.plaque span{font-size:1.05rem}
+
+/* =====================================================================
+   B. Agent monitor: a plain tool, not part of the sleigh
+   ===================================================================== */
+.monitor{
+  --text:#1b2430; --muted:#5d6b7a; --line:#cfd7df; --panel:#fff;
+  --run:#2f6fde; --run-bg:#e8f0ff; --wait:#b96a00; --wait-bg:#fff3de; --ok:#2b8a3e; --ok-bg:#ebf8ee; --bad:#c92a2a; --bad-bg:#fdecec;
+  --confirm:#6741d9; --retry:#d9480f; --lane:2.05rem; --lg:.2rem;
+  font-family:-apple-system,"SF Pro Text","Helvetica Neue",Arial,sans-serif;color:var(--text);font-size:.8rem;
+  display:flex;flex-direction:column;gap:.4rem;padding:.45rem 1rem .5rem;min-height:0;min-width:0;overflow:hidden;position:relative;
+  border-top:1px solid #0d0f12;
+}
+.m-head{display:flex;align-items:center;gap:1.1rem;flex:none;height:1.7rem;white-space:nowrap;min-width:0}
+.m-head h2{font-size:.95rem;margin:0;font-weight:700}
+.st{color:var(--muted)}
+.st b{color:var(--text);font-weight:650}
+.led{display:inline-block;width:.55rem;height:.55rem;border-radius:50%;background:#aab4bf;margin-right:.35rem}
+.led.on{background:var(--ok)} .led.busy{background:var(--wait);animation:blink 1s ease-in-out infinite} .led.off{background:var(--bad)}
+@keyframes blink{50%{opacity:.35}}
+.tagp{display:inline-block;font-weight:700;border-radius:.25rem;padding:.1rem .5rem;font-size:.75rem;letter-spacing:.03em}
+.mode-live{background:var(--ok);color:#fff} .mode-test{background:#f08c00;color:#fff} .mode-replay{background:var(--run);color:#fff} .mode-none{background:#dfe5ea;color:var(--muted)}
+.secrets{border:1.5px solid var(--ok);color:var(--ok);border-radius:.3rem;padding:.08rem .55rem;font-weight:650}
+.secrets b{font-size:.95rem;color:var(--ok)}
+.secrets.bad{border-color:var(--bad);color:#fff;background:var(--bad)} .secrets.bad b{color:#fff}
+.ban{font-weight:700;border-radius:.25rem;padding:.14rem .6rem;font-size:.8rem}
+.ban.test{background:#f08c00;color:#fff}
+.ban.sim{background:#6741d9;color:#fff}
+.hints{margin-left:auto;color:#8a96a3;font-size:.7rem;overflow:hidden;text-overflow:ellipsis}
+.hints kbd{font-family:"SF Mono",Menlo,monospace;font-size:.66rem;border:1px solid currentColor;border-radius:.2rem;padding:0 .25rem;margin:0 .15rem 0 .5rem}
+.notice{
+  flex:1 1 0;min-width:0;border-radius:.3rem;padding:.08rem .7rem;font-size:.74rem;font-weight:700;line-height:1.1;max-height:1.8rem;
+  background:#f08c00;color:#fff;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;animation:bandin .25s ease-out;
+}
+.notice.info{background:#1b2430}
+.notice.bad{background:var(--bad)}
+
+#runs{flex:0 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:.35rem}
+.run{
+  --tag:#8a96a3;flex:none;background:var(--panel);border:1px solid var(--line);border-left:.3rem solid var(--tag);border-radius:.4rem;
+  padding:.3rem .5rem .3rem .4rem;min-width:0;
+}
+.run.waiting{--tag:var(--wait)} .run.running{--tag:var(--run)} .run.resolved{--tag:var(--ok)} .run.no_store{--tag:#e67700} .run.failed{--tag:var(--bad)}
+.run.ghost{background:none;border-style:dashed;border-left-style:solid}
+.run.ghost .flow{opacity:.5}
+.run.fresh{animation:rowin .5s ease-out}
+@keyframes rowin{0%{transform:translateY(-.6rem)}}
+.flow{
+  display:grid;height:calc(var(--lane) * 3 + var(--lg) * 2);min-width:0;
+  grid-template-columns:9.8rem .8rem 7.3rem .8rem minmax(0,1.15fr) 1.1rem minmax(0,2.15fr) minmax(0,1.35fr) minmax(0,2.3fr) .8rem minmax(0,1.75fr) .8rem minmax(0,1.25fr);
+}
+.mini-line{display:none;align-items:center;gap:.6rem;height:1.25rem;white-space:nowrap;min-width:0}
+.run.mini .flow{display:none}
+.run.mini .mini-line{display:flex}
+.run.mini{padding-top:.12rem;padding-bottom:.12rem}
+.mini-line b{font-size:.85rem}
+.mini-line .what{color:var(--muted)}
+.mini-line .sum{color:var(--muted);overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+
+/* nodes: waiting, working (animated), done, failed */
+.node{
+  position:relative;min-width:0;min-height:0;border:1px solid var(--line);border-radius:.35rem;background:#f6f8fa;color:var(--muted);
+  padding:.2rem .45rem;display:flex;flex-direction:column;justify-content:center;gap:.06rem;overflow:hidden;
+  transition:background .25s,border-color .25s,color .25s;
+}
+.t{display:flex;align-items:center;gap:.3rem;font-size:.72rem;font-weight:700;white-space:nowrap;min-width:0}
+.t > span{overflow:hidden;text-overflow:ellipsis}
+.d{font-size:.68rem;line-height:1.22;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
+.d:empty{display:none}
+.d.big{font-size:.82rem;font-weight:700;color:var(--text);-webkit-line-clamp:1}
+.d.one{-webkit-line-clamp:1}
+.d.three{-webkit-line-clamp:3}
+.d.q{color:var(--text);font-style:italic}
+.d.why{font-style:italic}
+.d.c1{-webkit-line-clamp:1} .d.c2{-webkit-line-clamp:2} .d.c3{-webkit-line-clamp:3}
+.node.pick{justify-content:flex-start;padding-top:.22rem}
+.node.pick .d.prod{color:var(--text);-webkit-line-clamp:3}
+.node.pick .d.meta{font-weight:700;font-size:.7rem;color:var(--text);-webkit-line-clamp:1}
+.node.pick .price{margin-left:auto;flex:none;font-size:.84rem;font-weight:750;color:var(--text)}
+.d.c0{display:none}
+.node.pick.done .d.meta{color:#1c6b2e}
+.d a{color:inherit}
+.working{background:var(--run-bg);border-color:var(--run);color:var(--text)}
+.node.working,.step.working{animation:work 1.1s ease-in-out infinite}
+.wait{border-style:dashed;border-color:var(--wait);color:#8a4f00;background:var(--wait-bg)}
+.node.wait{animation:workw 1.1s ease-in-out infinite}
+.done{border-color:var(--ok);color:var(--text);background:var(--ok-bg)}
+.failed{border-color:var(--bad);color:var(--bad);background:var(--bad-bg)}
+.none{border-color:#e67700;color:#8a4f00;background:#fff4e6}
+.skipped{border-style:dashed;background:#fafbfc;color:#7b8794}
+@keyframes work{50%{box-shadow:0 0 0 .3rem rgba(47,111,222,.16)}}
+@keyframes workw{50%{box-shadow:0 0 0 .3rem rgba(185,106,0,.18)}}
+.ico{flex:none;width:.72rem;height:.72rem;border-radius:50%;border:.13rem solid #b8c2cc;position:relative;display:inline-block}
+.node,.elf,.step{position:relative}
+.working::after{content:"";position:absolute;left:-40%;bottom:0;height:.16rem;width:40%;border-radius:.1rem;background:var(--run);animation:slide 1.3s ease-in-out infinite}
+.node.wait::after{content:"";position:absolute;left:-40%;bottom:0;height:.16rem;width:40%;border-radius:.1rem;background:var(--wait);animation:slide 1.3s ease-in-out infinite}
+@keyframes slide{to{left:100%}}
+.working .ico{border-color:var(--run);border-right-color:transparent;animation:spin .7s linear infinite}
+.wait .ico{border-color:var(--wait);border-right-color:transparent;animation:spin 1.4s linear infinite}
+.done .ico{border-color:var(--ok);background:var(--ok)}
+.done .ico::after{content:"";position:absolute;left:.13rem;top:-.02rem;width:.14rem;height:.3rem;border:solid #fff;border-width:0 .11rem .11rem 0;transform:rotate(45deg)}
+.failed .ico{border-color:var(--bad);background:var(--bad)}
+.failed .ico::after,.none .ico::after{content:"";position:absolute;left:.04rem;right:.04rem;top:50%;height:.11rem;margin-top:-.055rem;background:#fff}
+.none .ico{border-color:#e67700;background:#e67700}
+.skipped .ico{border-style:dotted}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* first node: the change, the key mark and the outcome */
+.node.head{padding:.25rem .5rem;justify-content:space-between;gap:0}
+.head .lab{display:flex;align-items:center;justify-content:space-between;font-size:.6rem;letter-spacing:.09em;text-transform:uppercase;font-weight:700;color:var(--muted)}
+.head .who{font-size:1.15rem;font-weight:750;line-height:1.1;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.head .what{font-size:.74rem;line-height:1.2;color:var(--text);overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.head .what s{color:var(--muted)}
+.head .l2{display:flex;align-items:center;gap:.35rem;min-width:0}
+.head .l2 .who{flex:0 0 auto;max-width:100%;margin-right:auto}
+.head .l2 .pill{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.keymark{display:inline-flex;align-items:center;gap:.2rem;font-size:.6rem;letter-spacing:0;text-transform:none;color:#a7b1bb;font-weight:650}
+.keymark svg{width:1.05rem;height:1.05rem;fill:currentColor}
+.keymark.lit{color:#b97a00}
+.keymark.lit svg{filter:drop-shadow(0 0 .25rem rgba(255,190,40,.95));animation:keyglow 1.2s ease-in-out infinite}
+@keyframes keyglow{50%{filter:drop-shadow(0 0 .5rem rgba(255,170,0,1))}}
+.pill{font-size:.66rem;font-weight:700;border-radius:.6rem;padding:.05rem .45rem;color:#fff;background:#8a96a3;flex:none}
+.pill.waiting{background:var(--wait)} .pill.running{background:var(--run)} .pill.resolved{background:var(--ok)} .pill.no_store{background:#e67700} .pill.failed{background:var(--bad)}
+.mtag{font-size:.62rem;font-weight:650;color:#9aa5b1;overflow:hidden;text-overflow:ellipsis;min-width:0;white-space:nowrap;line-height:1.2}
+.mtag.keys{color:#b97a00;font-weight:700}
+.mtag.replay{color:#fff;background:var(--run);font-weight:700;border-radius:.2rem;padding:.02rem .3rem;align-self:flex-start;max-width:100%}
+.mtag.test{color:#fff;background:#f08c00;font-weight:700;border-radius:.2rem;padding:.02rem .3rem;align-self:flex-start;max-width:100%}
+
+/* arrows */
+.conn{position:relative;align-self:center;height:.6rem;min-width:0}
+.conn::before{content:"";position:absolute;left:.1rem;right:.35rem;top:50%;height:2px;margin-top:-1px;background:var(--line)}
+.conn::after{content:"";position:absolute;right:.05rem;top:50%;margin-top:-.28rem;border:.28rem solid transparent;border-left-color:var(--line);border-right-width:0}
+.conn.done::before{background:var(--ok)} .conn.done::after{border-left-color:var(--ok)}
+.conn.flow::before{background:var(--run)} .conn.flow::after{border-left-color:var(--run)}
+.pk{position:absolute;top:50%;left:0;width:.45rem;height:.45rem;margin:-.225rem 0 0 -.2rem;border-radius:50%;background:var(--run);opacity:0;pointer-events:none}
+.conn.flow .pk{animation:goF .7s linear infinite}
+@keyframes goF{0%{left:0;opacity:1}100%{left:100%;opacity:1}}
+@keyframes goF1{0%{left:0;opacity:1}100%{left:100%;opacity:1}}
+@keyframes goF2{0%{left:0;opacity:1}100%{left:100%;opacity:1}}
+@keyframes goB{0%{left:100%;opacity:1}100%{left:0;opacity:1}}
+.fan,.elves,.wires{display:flex;flex-direction:column;gap:var(--lg);min-width:0}
+.fan > *,.elves > *,.wires > *{flex:1 1 0;min-height:0}
+.fan .conn{align-self:stretch;height:auto}
+
+/* search elves */
+.elf{border:1px solid var(--line);border-radius:.35rem;background:#f6f8fa;color:var(--muted);padding:.08rem .4rem;min-width:0;display:flex;flex-direction:column;justify-content:center;overflow:hidden;transition:background .25s,border-color .25s}
+.e1{display:flex;align-items:center;gap:.3rem;font-size:.7rem;white-space:nowrap;min-width:0;line-height:1.2}
+.e1 b{font-weight:700;color:var(--text);flex:0 0 auto}
+.elf.working .e1 b{flex:0 1 auto;min-width:2rem;overflow:hidden;text-overflow:ellipsis}
+.e1 .rnd{flex:none}
+.e1 .rnd{font-style:normal;font-size:.6rem;font-weight:700;border-radius:.2rem;padding:0 .25rem;color:#fff;background:var(--confirm)}
+.e1 .rnd.retry{background:var(--retry)}
+.e1 .rnd:empty{display:none}
+.e1 .cnt{margin-left:auto;font-weight:650;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.elf.working .e1 .cnt{flex:none}
+.elf.working .cnt{color:var(--run)}
+.e2{display:flex;gap:.2rem;font-size:.62rem;line-height:1.25;white-space:nowrap;overflow:hidden;min-width:0;height:.85rem;align-items:center}
+.e2 .qq{font-style:italic;overflow:hidden;text-overflow:ellipsis}
+.sc{border:1px solid var(--line);border-radius:.2rem;padding:0 .22rem;background:#fff;color:var(--text);flex:0 1 auto;min-width:2.3rem;overflow:hidden;text-overflow:ellipsis}
+.sc.drop{flex-shrink:5}
+.sc.pass{border-color:var(--ok);background:var(--ok-bg);color:#1c6b2e}
+.sc.drop{border-color:var(--bad);background:var(--bad-bg);color:var(--bad);text-decoration:line-through;animation:dropout .9s ease-in forwards}
+.sc.picked{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:700}
+@keyframes dropout{0%{transform:translateY(-.5rem) rotate(0);opacity:1}60%{transform:translateY(.22rem) rotate(5deg)}100%{transform:translateY(.1rem) rotate(3deg);opacity:.7}}
+
+/* two-way wires between the elves and the lead elf's desk */
+.wire{display:flex;flex-direction:column;justify-content:center;gap:.05rem;min-width:0}
+.w{position:relative;height:.92rem;display:flex;align-items:center;justify-content:center;min-width:0}
+.w::before{content:"";position:absolute;top:50%;height:2px;margin-top:-1px;background:var(--line);left:0;right:0}
+.w.fwd::before{right:.32rem} .w.back::before{left:.32rem}
+.w::after{content:"";position:absolute;top:50%;margin-top:-.34rem;border:.34rem solid transparent}
+.w.fwd::after{right:0;border-left-color:var(--line);border-right-width:0}
+.w.back::after{left:0;border-right-color:var(--line);border-left-width:0}
+.lbl{position:relative;z-index:1;background:var(--panel);padding:0 .3rem;font-size:.64rem;line-height:.92rem;max-width:calc(100% - 1.3rem);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#9aa5b1}
+.lbl:empty{display:none}
+.lbl b{font-weight:700;color:#fff;border-radius:.2rem;padding:0 .28rem;margin-right:.25rem}
+.w.fwd.on::before{background:var(--ok);height:3px;margin-top:-1.5px} .w.fwd.on::after{border-left-color:var(--ok)}
+.w.fwd.on .lbl{color:#1c6b2e;font-weight:700}
+.w.fwd.bad::before{background:var(--bad)} .w.fwd.bad::after{border-left-color:var(--bad)} .w.fwd.bad .lbl{color:var(--bad)}
+.w.fwd.empty::before{background:#e67700} .w.fwd.empty::after{border-left-color:#e67700} .w.fwd.empty .lbl{color:#b35c00}
+.w.fwd.on .pk{background:var(--ok)} .w.fwd.bad .pk{background:var(--bad)} .w.fwd.empty .pk{background:#e67700}
+.w.fwd.r1 .pk{animation:goF1 .8s linear 4}
+.w.fwd.r2 .pk{animation:goF2 .8s linear 4}
+.w.back.on::before{height:3px;margin-top:-1.5px}
+.w.back.confirm::before{background:var(--confirm)} .w.back.confirm::after{border-right-color:var(--confirm)} .w.back.confirm .lbl{color:var(--confirm)} .w.back.confirm .lbl b,.w.back.confirm .pk{background:var(--confirm)}
+.w.back.retry::before{background:var(--retry)} .w.back.retry::after{border-right-color:var(--retry)} .w.back.retry .lbl{color:var(--retry)} .w.back.retry .lbl b,.w.back.retry .pk{background:var(--retry)}
+.w.back.flow .pk{animation:goB .9s linear infinite}
+
+/* the lead elf's desk: checks, send back, checks again */
+.review{display:flex;min-width:0;gap:.3rem}
+.bus{flex:none;width:.3rem;border-radius:.15rem;background:var(--line);transition:background .25s}
+.bus.on{background:var(--ok)} .bus.busy{background:var(--run)}
+.steps{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--lg)}
+.step{flex:1 1 0;min-height:0;border:1px solid var(--line);border-radius:.35rem;background:#f6f8fa;color:var(--muted);padding:.05rem .4rem;display:flex;flex-direction:column;justify-content:center;overflow:hidden;min-width:0;transition:background .25s,border-color .25s}
+.step .t{font-size:.69rem;line-height:1.2}
+.step .t .sumr{margin-left:auto;font-weight:650;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+.step .t .nm{flex:0 0 auto}
+.step .d{font-size:.62rem;-webkit-line-clamp:1;line-height:1.25}
+.step .d.dropline{color:var(--bad)}
+.step.done .d.sent{color:var(--text)}
+
+/* log */
+.term-wrap{flex:1 1 3rem;min-height:3rem;background:#161b22;border-radius:.4rem;position:relative;overflow:hidden;display:flex}
+.term-tag{position:absolute;right:.75rem;top:.3rem;font-size:.68rem;color:#7d8896}
+#term{flex:1;overflow:auto;padding:.3rem 3rem .3rem .85rem;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:.72rem;line-height:1.45;color:#d6dde5}
+.ln{display:grid;grid-template-columns:4.2rem 4.6rem minmax(0,1fr);gap:.6rem}
+.ln .tm{color:#6b7684}
+.ln .who{color:#8fd0ff;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ln .who.sys{color:#6b7684;font-weight:400}
+.ln .msg{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ln.bad .msg{color:#ff9a8f} .ln.good .msg{color:#8fe0a0} .ln.warn .msg{color:#ffd27a} .ln.note .msg{color:#aab4bf}
+.toast{position:fixed;left:50%;bottom:1rem;transform:translateX(-50%);background:#1b2430;color:#fff;font:600 .8rem -apple-system,"Helvetica Neue",Arial,sans-serif;padding:.35rem .9rem;border-radius:.4rem;z-index:20;box-shadow:0 .3rem 1rem rgba(0,0,0,.35)}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none !important;transition:none !important}
+  .flake{display:none}
+  .sc.drop{opacity:.7}
+}
+</style>
+</head>
+<body>
+
+<!-- ===================== A. Santa's sleigh dashboard ===================== -->
+<section class="pov parked" id="pov" aria-label="Santa's sleigh dashboard">
+  <div class="sky" aria-hidden="true">
+    <div id="stars"></div>
+    <div class="moon"></div>
+    <div class="cloud" style="left:3%;top:26%;width:19rem"></div>
+    <div class="cloud" style="left:10%;top:50%;width:14rem"></div>
+    <div class="cloud" style="left:36%;top:52%;width:15rem"></div>
+    <div class="hills" id="hills"></div>
+    <div id="flakes"></div>
+    <svg class="team" viewBox="0 0 900 260" preserveAspectRatio="xMidYMax meet">
+      <defs>
+        <g id="deer">
+          <path d="M-12 24 L-15 44 M12 24 L15 44" stroke="#2c1f15" stroke-width="5" stroke-linecap="round"/>
+          <ellipse cx="0" cy="8" rx="22" ry="25" fill="#5b4028"/>
+          <ellipse cx="0" cy="18" rx="9" ry="11" fill="#e2d6bb"/>
+          <path d="M-21 -2 Q0 -12 21 -2" fill="none" stroke="#b3202a" stroke-width="5"/>
+          <circle cx="-12" cy="-6" r="2.6" fill="#ecd592"/><circle cx="0" cy="-8.5" r="2.6" fill="#ecd592"/><circle cx="12" cy="-6" r="2.6" fill="#ecd592"/>
+          <ellipse cx="-12" cy="-27" rx="6" ry="3.2" transform="rotate(-25 -12 -27)" fill="#4a3320"/>
+          <ellipse cx="12" cy="-27" rx="6" ry="3.2" transform="rotate(25 12 -27)" fill="#4a3320"/>
+          <ellipse cx="0" cy="-22" rx="10" ry="12" fill="#4a3320"/>
+          <path d="M-5 -32 C-10 -44 -20 -46 -23 -60 M-13 -44 L-22 -46 M-19 -52 L-28 -50 M5 -32 C10 -44 20 -46 23 -60 M13 -44 L22 -46 M19 -52 L28 -50" fill="none" stroke="#d8c49a" stroke-width="2.8" stroke-linecap="round"/>
+        </g>
+        <g id="mitt">
+          <path d="M-26 70 L-22 14 L22 14 L26 70 Z" fill="#a31621"/>
+          <rect x="-27" y="4" width="54" height="18" rx="9" fill="#f4eee0"/>
+          <path d="M-17 6 C-20 -14 -12 -26 0 -26 C12 -26 19 -16 17 6 Z" fill="#1c1a1a"/>
+          <path d="M14 -8 C24 -14 29 -5 20 4 Z" fill="#1c1a1a"/>
+        </g>
+        <radialGradient id="nose"><stop offset="0" stop-color="#ff6a5f" stop-opacity=".95"/><stop offset="1" stop-color="#ff6a5f" stop-opacity="0"/></radialGradient>
+      </defs>
+      <path d="M450 262 L450 66" stroke="#8a6a43" stroke-width="2.2" opacity=".85"/>
+      <path d="M318 198 L378 142 L404 105 L422 82 L450 66 L478 82 L496 105 L522 142 L582 198" fill="none" stroke="#8a6a43" stroke-width="1.4" opacity=".65"/>
+      <circle cx="450" cy="52" r="19" fill="url(#nose)"/>
+      <g transform="translate(450 66) scale(.3)" opacity=".75"><g class="bob" style="animation-delay:-.2s"><use href="#deer"/></g></g>
+      <g transform="translate(422 84) scale(.42)" opacity=".82"><g class="bob" style="animation-delay:-.9s"><use href="#deer"/></g></g>
+      <g transform="translate(478 84) scale(.42)" opacity=".82"><g class="bob" style="animation-delay:-.5s"><use href="#deer"/></g></g>
+      <g transform="translate(404 108) scale(.6)" opacity=".9"><g class="bob" style="animation-delay:-1.2s"><use href="#deer"/></g></g>
+      <g transform="translate(496 108) scale(.6)" opacity=".9"><g class="bob" style="animation-delay:-.3s"><use href="#deer"/></g></g>
+      <g transform="translate(378 146) scale(.88)"><g class="bob" style="animation-delay:-.7s"><use href="#deer"/></g></g>
+      <g transform="translate(522 146) scale(.88)"><g class="bob" style="animation-delay:-1.1s"><use href="#deer"/></g></g>
+      <g transform="translate(325 204) scale(1.35)"><g class="bob" style="animation-delay:-.4s"><use href="#deer"/></g></g>
+      <g transform="translate(575 204) scale(1.35)"><g class="bob" style="animation-delay:-1s"><use href="#deer"/></g></g>
+      <path d="M236 184 Q272 172 304 196" fill="none" stroke="#6b4a2e" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M664 184 Q628 172 596 196" fill="none" stroke="#6b4a2e" stroke-width="3.2" stroke-linecap="round"/>
+      <use href="#mitt" transform="translate(226 216) rotate(14) scale(1.35)"/>
+      <use href="#mitt" transform="translate(674 216) rotate(-14) scale(-1.35 1.35)"/>
+    </svg>
+  </div>
+
+  <div class="finale" id="finale" hidden>
+    <div class="plaque"><div><small>The night is over</small><b id="finaleNum"></b><span id="finaleTxt"></span></div></div>
+  </div>
+
+  <div class="cowl">
+    <div class="plate" id="plate">Sleigh Ops</div>
+    <div class="gauges" id="gauges" aria-hidden="true"></div>
+    <div class="nextbox"><div class="nextface">
+      <div class="next-label" id="nextLabel">Next stop</div>
+      <div class="next-who" id="nextWho">Waiting for the route</div>
+      <div class="next-what" id="nextWhat">&nbsp;</div>
+    </div></div>
+    <div class="padwrap">
+      <div class="pad" id="pad" role="img" aria-label="1Password fingerprint reader">
+        <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" aria-hidden="true">
+          <path d="M32 9c-12 0-21 9-21 21v7"/><path d="M53 38v-8c0-8-4-15-11-19"/>
+          <path d="M32 18c-7 0-12 5-12 12v11c0 4-1 7-3 10"/><path d="M32 18c7 0 12 5 12 12v9c0 5 1 9 3 12"/>
+          <path d="M32 27c-2 0-4 2-4 4v11c0 5-2 9-5 12"/><path d="M36 31v10c0 6 2 10 4 13"/>
+        </svg>
+      </div>
+      <div class="pad-name">1Password keys</div>
+      <div class="pad-state" id="padTxt">Locked</div>
+    </div>
+  </div>
+
+  <div class="band ask" id="band" hidden role="alert">
+    <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" aria-hidden="true">
+      <path d="M32 9c-12 0-21 9-21 21v7"/><path d="M53 38v-8c0-8-4-15-11-19"/>
+      <path d="M32 18c-7 0-12 5-12 12v11c0 4-1 7-3 10"/><path d="M32 18c7 0 12 5 12 12v9c0 5 1 9 3 12"/>
+      <path d="M32 27c-2 0-4 2-4 4v11c0 5-2 9-5 12"/><path d="M36 31v10c0 6 2 10 4 13"/>
+    </svg>
+    <div><b id="bandTitle"></b><span id="bandSub"></span></div>
+  </div>
+
+  <div class="stops-panel">
+    <div class="stops-face">
+      <div class="stops-head"><h2>Tonight's stops</h2><div id="stopsNote"></div></div>
+      <div id="stops"><div class="stops-empty" id="stopsEmpty">Waiting for the sleigh to report in</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== B. Agent monitor ===================== -->
+<section class="monitor" aria-label="Agent monitor">
+  <div class="m-head">
+    <h2>Agent monitor</h2>
+    <span class="st"><i class="led" id="connLed"></i><span id="connTxt">connecting</span></span>
+    <span class="st">Mode <span class="tagp mode-none" id="modeTag">-</span></span>
+    <span class="st"><i class="led" id="keyLed"></i><b>1Password keys:</b> <span id="keyTxt">locked</span></span>
+    <span class="secrets" id="secrets">Secrets seen by the model: <b id="secretsNum">0</b></span>
+    <span class="ban test" id="banTest" hidden>Test data, not a real search</span>
+    <span class="ban sim" id="banSim" hidden>Simulated events</span>
+    <span class="notice" id="notice" hidden role="status"></span>
+    <span class="hints" id="hints"><kbd>S</kbd>start<kbd>P</kbd>pause<kbd>R</kbd>reset<kbd>+</kbd>faster<kbd>-</kbd>slower</span>
+  </div>
+  <div id="runs"></div>
+  <div class="term-wrap">
+    <div class="term-tag">Log</div>
+    <div id="term" role="log" aria-live="off"></div>
+  </div>
+</section>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  const DEMO = new URLSearchParams(location.search).get('demo') === '1';
+  const AREAS = ['North', 'Middle', 'West and south'];
+  const MAX_OPEN = 3;
+
+  /* ---------- small helpers. Event text only ever goes in through textContent ---------- */
+  const h = (tag, c, text) => { const n = document.createElement(tag); if (c) n.className = c; if (text != null) n.textContent = text; return n; };
+  const put = (n, t) => { t = t == null ? '' : String(t); if (n.textContent !== t) n.textContent = t; };
+  const cls = (n, c) => { if (n.className !== c) n.className = c; };
+  const tip = (n, t) => { t = t == null ? '' : String(t); if (n.title !== t) n.title = t; };
+  const str = (v, max = 600) => { if (v == null) return ''; const s = typeof v === 'string' ? v : (typeof v === 'object' ? JSON.stringify(v) : String(v)); return s.length > max ? s.slice(0, max - 1) + '…' : s; };
+  const arr = v => Array.isArray(v) ? v : [];
+  const norm = s => String(s == null ? '' : s).trim().toLowerCase();
+  const num = (v, d = 0) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
+  const same = (a, b) => a != null && b != null && String(a) === String(b);
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : (many || one + 's')}`;
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const STOCK = { pickup_today: 'pickup today', in_stock: 'in stock', listed: 'listed, stock not stated', unknown: 'stock unknown' };
+  const stockWord = s => STOCK[norm(s)] || str(s, 30) || 'stock unknown';
+  /* " · 23s" since a unix time, for steps that are still working */
+  const ago = t0 => { const n = Math.floor(Date.now() / 1000 - num(t0, NaN)); return !Number.isFinite(n) || n < 0 || n > 3600 ? '' : n < 60 ? ` · ${n}s` : ` · ${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`; };
+  const mins = v => { const n = num(v, NaN); return Number.isFinite(n) ? (Math.round(n * 10) / 10).toString() : '?'; };
+  /* fill a node with [class, text] parts without touching it when nothing changed */
+  function fill(node, parts) {
+    const sig = JSON.stringify(parts);
+    if (node._sig === sig) return;
+    node._sig = sig;
+    node.textContent = '';
+    for (const [tag, c, text] of parts) node.appendChild(h(tag, c, text));
+  }
+  const FP = '<path d="M32 9c-12 0-21 9-21 21v7"/><path d="M53 38v-8c0-8-4-15-11-19"/><path d="M32 18c-7 0-12 5-12 12v11c0 4-1 7-3 10"/><path d="M32 18c7 0 12 5 12 12v9c0 5 1 9 3 12"/><path d="M32 27c-2 0-4 2-4 4v11c0 5-2 9-5 12"/><path d="M36 31v10c0 6 2 10 4 13"/>';
+  const KEY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 2a7.5 7.5 0 0 0-7.2 9.6L2 16.9V22h5.1v-2.6h2.6v-2.6h2.3l1.1-1.1A7.5 7.5 0 1 0 14.5 2zm2.3 7.4a2.2 2.2 0 1 1 0-4.4 2.2 2.2 0 0 1 0 4.4z"/></svg>';
+
+  /* =====================================================================
+     The night outside (decoration only, static markup)
+     ===================================================================== */
+  function buildScene() {
+    let s = '';
+    for (let i = 0; i < 120; i++) {
+      const r = rand(1, 2.6);
+      s += `<i class="star${i % 9 === 0 ? ' tw' : ''}" style="left:${rand(0, 100).toFixed(2)}%;top:${rand(0, 80).toFixed(2)}%;width:${r.toFixed(1)}px;height:${r.toFixed(1)}px;opacity:${rand(.35, 1).toFixed(2)};animation-delay:${(-rand(0, 4)).toFixed(1)}s"></i>`;
+    }
+    $('#stars').innerHTML = s;
+    s = '';
+    [4, 10, 18, 30, 38, 47].forEach(cx => {
+      const count = Math.round(rand(5, 10));
+      for (let i = 0; i < count; i++) s += `<i class="light" style="left:${(cx + rand(-3.2, 3.2)).toFixed(2)}%;bottom:${rand(4, 42).toFixed(1)}px;opacity:${rand(.5, 1).toFixed(2)}"></i>`;
+    });
+    $('#hills').innerHTML = s;
+    s = '';
+    for (let i = 0; i < 30; i++) {
+      const a = rand(0, Math.PI * 2), dist = rand(420, 950), d = rand(2.2, 5.2);
+      s += `<i class="flake" style="--dx:${(Math.cos(a) * dist).toFixed(0)}px;--dy:${(Math.sin(a) * dist * .55).toFixed(0)}px;--d:${d.toFixed(2)}s;--delay:${(-rand(0, d)).toFixed(2)}s"></i>`;
+    }
+    $('#flakes').innerHTML = s;
+  }
+  const GAUGES = ['Sleigh clock', 'Stops done', 'Right toys'];
+  function buildGauges() {
+    let ticks = '';
+    for (let i = 0; i <= 10; i++) {
+      const a = (-120 + i * 24) * Math.PI / 180, long = i % 5 === 0, r1 = 28, r2 = long ? 21 : 24;
+      ticks += `<line x1="${(40 + Math.sin(a) * r1).toFixed(1)}" y1="${(40 - Math.cos(a) * r1).toFixed(1)}" x2="${(40 + Math.sin(a) * r2).toFixed(1)}" y2="${(40 - Math.cos(a) * r2).toFixed(1)}" stroke="#2a1c12" stroke-width="${long ? 1.8 : 1}"/>`;
+    }
+    $('#gauges').innerHTML = GAUGES.map((name, i) => `
+      <div class="gauge">
+        <svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="38" fill="#c39a45" stroke="#7c5a1c" stroke-width="2"/>
+          <circle cx="40" cy="40" r="32" fill="#f2e8d0"/>${ticks}
+          <g class="needle" id="needle${i}" style="transform:rotate(-120deg)"><path d="M40 15 L42.4 43 L37.6 43 Z" fill="#c8281e"/></g>
+          <circle cx="40" cy="40" r="4.5" fill="#2a1c12"/></svg>
+        <div class="gauge-name">${name}</div><div class="gauge-val" id="gval${i}">-</div>
+      </div>`).join('');
+  }
+  function gauge(i, frac, text) {
+    const f = Math.min(1, Math.max(0, num(frac)));
+    const n = $('#needle' + i), t = `rotate(${(-120 + 240 * f).toFixed(1)}deg)`;
+    if (n.style.transform !== t) n.style.transform = t;
+    put($('#gval' + i), text);
+  }
+
+  /* =====================================================================
+     Model: everything the events have told us
+     ===================================================================== */
+  let S = null;                       // latest state event
+  let M;                              // event-derived model
+  function freshModel() {
+    return { rows: [], byRun: new Map(), stale: new Map(), batches: new Map(), seq: 0,
+             delivered: new Map(), night: null, secretRuns: new Map(), authBatch: null, flash: null, notice: null };
+  }
+  const stopUI = new Map();           // stop key -> row elements
+  let stopsSeen = false;              // false until the first state has been drawn
+  const term = $('#term'), runsBox = $('#runs');
+  let conn = DEMO ? 'sim' : 'connecting';
+  let logDirty = false;
+
+  function resetModel() {
+    M = freshModel();
+    runsBox.textContent = '';
+    term.textContent = '';
+    ghostEl = null;
+  }
+
+  const newElf = () => ({ state: 'idle', round: 0, kind: '', query: '', found: [], error: '', answered: 0, count: 0, follow: null });
+  function newRow(f) {
+    const row = Object.assign({
+      seq: ++M.seq, runId: null, batchId: null, kidId: null, kid: '', packed: '', wanted: '', mode: '',
+      started: false, keys: false, keysEver: false, plan: null, elves: {}, checks: {}, followups: [],
+      pick: null, noStore: null, route: null, refused: null, error: null, fallback: null, secrets: null,
+      runDone: null, outcome: null, ui: null, t0: null, tChecks: {}, tPick: null,
+    }, f);
+    AREAS.forEach(a => { row.elves[a] = newElf(); });
+    M.rows.push(row);
+    return row;
+  }
+  function resetProgress(row) {
+    row.plan = null; row.checks = {}; row.followups = []; row.pick = null; row.noStore = null; row.route = null;
+    row.refused = null; row.error = null; row.runDone = null; row.outcome = null; row.secrets = null; row.keys = false; row.tChecks = {}; row.tPick = null;
+    AREAS.forEach(a => { row.elves[a] = newElf(); });
+  }
+  function batchOf(id) {
+    if (id == null) return null;
+    const k = String(id);
+    let b = M.batches.get(k);
+    if (!b) { b = { id: k, seq: ++M.seq, kidIds: [], auth: 'none', keys: [], simulated: false, reason: '', finished: false }; M.batches.set(k, b); }
+    return b;
+  }
+  function kidName(kidId) {
+    if (kidId == null) return '';
+    const r = M.rows.find(x => same(x.kidId, kidId) && x.kid);
+    if (r) return r.kid;
+    const s = S && arr(S.stops).find(x => x && x.kind === 'kid' && same(x.id, kidId));
+    return s ? str(s.kid, 40) : 'Kid ' + kidId;
+  }
+  /* the row an event belongs to. Rows are keyed by run_id; before run_started they wait under batch + kid */
+  function rowFor(ev, create) {
+    if (ev.run_id != null) {
+      const id = String(ev.run_id);
+      if (M.stale.has(id)) return null;                       // an old run that was replaced by a replay
+      let row = M.byRun.get(id);
+      if (row) return row;
+      if (!create) return null;
+      row = M.rows.find(r => !r.runId && same(r.kidId, ev.kid_id));
+      if (!row) {
+        const fromState = S && arr(S.runs).find(r => r && same(r.run_id, id));
+        row = newRow({ kidId: ev.kid_id != null ? ev.kid_id : fromState && fromState.kid_id, kid: str(ev.kid || (fromState && fromState.kid) || kidName(ev.kid_id), 40),
+                       wanted: str(ev.wanted || (fromState && fromState.wanted), 80), batchId: fromState && fromState.batch_id != null ? String(fromState.batch_id) : null,
+                       mode: str(fromState && fromState.mode, 12) });
+      }
+      row.runId = id; row.started = true;
+      M.byRun.set(id, row);
+      return row;
+    }
+    return null;
+  }
+  function elfOf(row, area) {
+    if (row.elves[area]) return row.elves[area];
+    const k = AREAS.find(a => norm(a) === norm(area));
+    return k ? row.elves[k] : null;
+  }
+  const recent = ev => Math.abs(Date.now() / 1000 - num(ev.ts, 0)) < 8;
+
+  /* ---------- log panel: one plain line per event ---------- */
+  function say(ev, who, text, tone) {
+    const ln = h('div', 'ln' + (tone ? ' ' + tone : ''));
+    const d = new Date(num(ev && ev.ts, Date.now() / 1000) * 1000);
+    const t = isNaN(d) ? '' : d.toTimeString().slice(0, 8);
+    ln.append(h('span', 'tm', t), h('span', 'who' + (who ? '' : ' sys'), who || 'sleigh'), h('span', 'msg', text));
+    ln.title = text;
+    term.appendChild(ln);
+    while (term.children.length > 600) term.removeChild(term.firstChild);
+    logDirty = true;
+  }
+  const storeList = found => arr(found).map(f => str(f && f.store, 40)).filter(Boolean).join(', ');
+
+  /* =====================================================================
+     Events -> model. The same handler serves the live stream and the ?demo=1 script.
+     ===================================================================== */
+  function handleEvent(ev) {
+    if (!ev || typeof ev !== 'object' || typeof ev.type !== 'string') return;
+    try { apply(ev); } catch (err) { console.error('could not apply event', ev.type, err); }
+    schedule();
+  }
+  const RUN_EVENTS = new Set(['lead_plan', 'search_started', 'search_result', 'checks_done', 'followup_sent', 'pick', 'no_store', 'secrets_check',
+                              'log', 'error', 'run_done', 'keys_held', 'route_update_refused']);
+  function apply(ev) {
+    const type = ev.type;
+    if (type === 'state') { S = ev; reconcile(); return; }
+    if (type === 'reset') { resetModel(); say(ev, '', 'Reset. The night starts over.', 'note'); return; }
+    const row = rowFor(ev, RUN_EVENTS.has(type));
+    const who = row ? row.kid : str(ev.kid || ev.for_kid || (ev.kid_id != null ? kidName(ev.kid_id) : ''), 40);
+
+    switch (type) {
+      case 'change_detected': {
+        const b = batchOf(ev.batch_id);
+        let r = M.rows.find(x => !x.runId && same(x.kidId, ev.kid_id) && same(x.batchId, ev.batch_id));
+        if (!r) r = newRow({});
+        Object.assign(r, { batchId: b ? b.id : null, kidId: ev.kid_id, kid: str(ev.kid, 40) || kidName(ev.kid_id), packed: str(ev.packed, 80), wanted: str(ev.wanted, 80) });
+        say(ev, r.kid, `Wish changed: wants ${r.wanted} now, ${r.packed} is packed on the sleigh.`, 'bad');
+        break;
+      }
+      case 'change_ignored':
+        say(ev, who, `Change to ${str(ev.wanted, 80)} ignored: ${str(ev.reason, 200)}.`, 'warn');
+        break;
+      case 'batch_started': {
+        const b = batchOf(ev.batch_id); if (!b) break;
+        b.kidIds = arr(ev.kid_ids);
+        say(ev, '', `Batch ${b.id}: ${plural(b.kidIds.length, 'change')} grouped (${b.kidIds.map(kidName).join(', ')}). One fingerprint for all of them.`);
+        break;
+      }
+      case 'auth_requested': {
+        const b = batchOf(ev.batch_id); if (b) { b.auth = 'requested'; b.t0 = ev.ts; M.authBatch = b.id; }
+        M.flash = null;
+        say(ev, '', `Asking Santa for his fingerprint. ${str(ev.message, 200)}`, 'warn');
+        break;
+      }
+      case 'auth_ok': {
+        const b = batchOf(ev.batch_id);
+        if (b) { b.auth = 'ok'; b.keys = arr(ev.keys).map(k => str(k, 40)); b.simulated = !!ev.simulated; if (M.authBatch === b.id) M.authBatch = null; }
+        else M.authBatch = null;
+        const keys = arr(ev.keys).map(k => str(k, 40));
+        if (recent(ev)) flash('ok', ev.simulated ? 'No fingerprint needed' : 'Keys unlocked', ev.simulated ? 'This data needs no real keys.' : 'The elves may use them for this batch only.', 2000);
+        say(ev, '', ev.simulated ? 'Unlock simulated. No real keys are used for this data.'
+          : `Keys unlocked by 1Password${keys.length ? ' (names only: ' + keys.join(', ') + ')' : ''}.`, 'good');
+        break;
+      }
+      case 'auth_failed': {
+        const b = batchOf(ev.batch_id);
+        if (b) { b.auth = 'failed'; b.reason = str(ev.reason, 200); if (M.authBatch === b.id) M.authBatch = null; }
+        else M.authBatch = null;
+        if (recent(ev)) flash('bad', 'Keys stay locked', str(ev.reason, 200), 4500);
+        say(ev, '', `Unlock failed: ${str(ev.reason, 200)}.`, 'bad');
+        break;
+      }
+      case 'run_started': {
+        const id = String(ev.run_id);
+        let r = M.byRun.get(id);
+        if (r && r.started && r.sawRunStarted) resetProgress(r);                 // same run id started again
+        if (!r) {
+          r = M.rows.find(x => same(x.kidId, ev.kid_id) && (same(x.batchId, ev.batch_id) || x.batchId == null || ev.batch_id == null) && (!x.runId || x.fallback || x.outcome === 'failed' || x.runDone === 'failed'));
+          if (r && r.runId) {                                                    // the replay of a failed run takes over its row
+            M.stale.set(r.runId, r); M.byRun.delete(r.runId); resetProgress(r); r.rerun = true;
+          }
+          if (!r) r = newRow({});
+          M.byRun.set(id, r);
+        }
+        const b = batchOf(ev.batch_id);
+        Object.assign(r, { runId: id, started: true, sawRunStarted: true, t0: ev.ts, kidId: ev.kid_id, kid: str(ev.kid, 40) || r.kid || kidName(ev.kid_id),
+                           packed: str(ev.packed, 80) || r.packed, wanted: str(ev.wanted, 80) || r.wanted, mode: str(ev.mode, 12), batchId: b ? b.id : r.batchId });
+        say(ev, r.kid, r.mode === 'replay' ? `Run ${id} started: replay of a saved search for ${r.wanted}.`
+          : r.mode === 'test' ? `Run ${id} started with test data for ${r.wanted}.` : `Run ${id} started: live search for ${r.wanted}.`);
+        break;
+      }
+      case 'keys_held':
+        if (row) { row.keys = !!ev.held; if (ev.held) row.keysEver = true; }
+        say(ev, who, ev.held ? 'This run now holds the keys.' : 'This run gave the keys back.', 'note');
+        break;
+      case 'lead_plan': {
+        const p = { query: str(ev.query, 300), must: arr(ev.must_words).map(w => str(w, 30)), avoid: arr(ev.avoid_words).map(w => str(w, 30)), note: str(ev.note, 300) };
+        if (row) row.plan = p;
+        say(ev, who, `Lead elf plans the search: "${p.query}"` + (p.must.length ? `. Must say: ${p.must.join(', ')}` : '') + (p.avoid.length ? `. Avoid: ${p.avoid.join(', ')}` : '') + (p.note ? `. ${p.note}` : ''));
+        break;
+      }
+      case 'search_started': {
+        const round = num(ev.round, 1), kind = str(ev.kind, 12) || 'search', area = str(ev.area, 30);
+        const elf = row && elfOf(row, area);
+        if (elf) {
+          elf.state = 'working'; elf.round = round; elf.kind = kind; elf.query = str(ev.query, 300); elf.error = ''; elf.t0 = ev.ts;
+          if (round >= 2 && !elf.follow) elf.follow = { kind: kind === 'retry' ? 'retry' : 'confirm', text: elf.query };
+        }
+        say(ev, who, round >= 2 ? `${area} elf goes back out (${kind}, round ${round}): ${str(ev.query, 300)}` : `${area} elf starts searching: ${str(ev.query, 300)}`);
+        break;
+      }
+      case 'search_result': {
+        const round = num(ev.round, 1), area = str(ev.area, 30), found = arr(ev.found).filter(f => f && typeof f === 'object');
+        const elf = row && elfOf(row, area);
+        if (elf) {
+          elf.error = str(ev.error, 200);
+          elf.state = elf.error && !found.length ? 'failed' : 'done';
+          elf.round = Math.max(elf.round, round); elf.answered = Math.max(elf.answered, round); elf.count = found.length;
+          for (const f of found) {
+            const item = { store: str(f.store, 60), product: str(f.product, 200), price: str(f.price, 20), stock: str(f.stock, 20), round, verdict: null, reason: '' };
+            const i = elf.found.findIndex(x => norm(x.store) === norm(item.store) && (round >= 2 || norm(x.product) === norm(item.product)));
+            if (i >= 0) elf.found[i] = Object.assign(elf.found[i], item, { verdict: elf.found[i].verdict, reason: elf.found[i].reason });
+            else elf.found.push(item);
+          }
+        }
+        const lead = round >= 2 ? `${area} elf is back (round ${round})` : `${area} elf is back`;
+        say(ev, who, ev.error && !found.length ? `${lead} with a problem: ${str(ev.error, 200)}.`
+          : found.length ? `${lead} with ${plural(found.length, 'store')}: ${storeList(found)}.` : `${lead}: nothing found.`, ev.error && !found.length ? 'warn' : '');
+        break;
+      }
+      case 'checks_done': {
+        const round = num(ev.round, 1), passed = arr(ev.passed).filter(Boolean), dropped = arr(ev.dropped).filter(Boolean);
+        const c = { passed: passed.map(p => ({ store: str(p.store, 60), product: str(p.product, 120) })),
+                    dropped: dropped.map(d => ({ store: str(d.store, 60), product: str(d.product, 120), reason: str(d.reason, 200) })) };
+        if (row) {
+          row.checks[round >= 2 ? 2 : 1] = c; row.tChecks[round >= 2 ? 2 : 1] = ev.ts;
+          const hit = (list, f) => list.find(x => norm(x.store) === norm(f.store) && (!x.product || !f.product || norm(x.product) === norm(f.product)));
+          AREAS.forEach(a => row.elves[a].found.forEach(f => {
+            const d = hit(c.dropped, f), p = hit(c.passed, f);
+            if (d) { f.verdict = 'drop'; f.reason = d.reason; } else if (p) { f.verdict = 'pass'; f.reason = ''; }
+          }));
+        }
+        say(ev, who, `Checks, round ${round}: ${c.passed.length} passed, ${c.dropped.length} dropped` +
+          (c.dropped.length ? ` (${c.dropped.map(d => `${d.store}: ${d.reason}`).join('; ')})` : '') + '.', c.dropped.length ? 'warn' : '');
+        break;
+      }
+      case 'followup_sent': {
+        const area = str(ev.area, 30), kind = norm(ev.kind) === 'retry' ? 'retry' : 'confirm', text = str(ev.text, 400);
+        const elf = row && elfOf(row, area);
+        if (row) row.followups.push({ area, kind, text });
+        if (elf) elf.follow = { kind, text };
+        say(ev, who, `Lead elf sends the ${area} elf back out (${kind}): ${text}`);
+        break;
+      }
+      case 'pick': {
+        const p = { store: str(ev.store, 60), product: str(ev.product, 200), price: str(ev.price, 20), stock: str(ev.stock, 20), reason: str(ev.reason, 300),
+                    address: str(ev.address, 120), url: str(ev.url, 500), added: ev.added_min };
+        if (row) { row.pick = p; row.tPick = ev.ts; }
+        say(ev, who, `Lead elf picks ${p.store}: ${p.product}, ${p.price || 'no price'}, ${stockWord(p.stock)}. ${p.reason}`, 'good');
+        break;
+      }
+      case 'no_store':
+        if (row) row.noStore = str(ev.reason, 300) || 'no store passed the checks';
+        say(ev, who, `No store passed: ${str(ev.reason, 300)}`, 'warn');
+        break;
+      case 'secrets_check': {
+        const n = num(ev.seen_by_model, 0);
+        if (row) row.secrets = n;
+        if (ev.run_id != null) M.secretRuns.set(String(ev.run_id), n);
+        say(ev, who, `Secrets check: ${plural(n, 'secret value')} seen by the model.`, n ? 'bad' : 'good');
+        break;
+      }
+      case 'log':
+        say(ev, who, str(ev.text, 500), 'note');
+        break;
+      case 'error':
+        if (row) row.error = str(ev.message, 300);
+        say(ev, who, `Problem: ${str(ev.message, 300)}`, 'bad');
+        break;
+      case 'run_done': {
+        const o = str(ev.outcome, 20);
+        if (row) row.runDone = o;
+        say(ev, who, o === 'pick' ? 'The search is finished with a pick.' : o === 'no_store' ? 'The search is finished without a store.' : `The search stopped (${o}).`, o === 'failed' ? 'bad' : 'note');
+        break;
+      }
+      case 'route_updated': {
+        const r = rowFor(ev, true);
+        const rt = { store: str(ev.store, 60), address: str(ev.address, 120), product: str(ev.product, 200), price: str(ev.price, 20), added: ev.added_min,
+                     before: ev.insert_before_stop_id, reason: str(ev.reason, 300), stopId: ev.new_stop_id };
+        if (r) { r.route = rt; if (!r.pick) r.pick = { store: rt.store, product: rt.product, price: rt.price, stock: '', reason: rt.reason, address: rt.address, url: str(ev.url, 500), added: rt.added }; }
+        say(ev, r ? r.kid : who, `Route updated: new pickup at ${rt.store}${rt.address ? ' (' + rt.address + ')' : ''} for ${rt.product}, ${mins(rt.added)} min added.`, 'good');
+        break;
+      }
+      case 'route_update_refused':
+        if (row) row.refused = str(ev.reason, 300) || 'refused';
+        say(ev, who, `Route update refused: ${str(ev.reason, 300)}`, 'bad');
+        break;
+      case 'fallback': {
+        const id = ev.run_id != null ? String(ev.run_id) : null;
+        const r = (id && (M.byRun.get(id) || M.stale.get(id))) || M.rows.find(x => same(x.kidId, ev.kid_id) && !x.outcome) || M.rows.filter(x => same(x.kidId, ev.kid_id)).pop();
+        const msg = str(ev.message, 300) || 'Falling back to a saved search.';
+        if (r) r.fallback = msg;
+        if (recent(ev)) notice('warn', 'Fallback: ' + msg, 12000);
+        say(ev, r ? r.kid : who, `Fallback: ${msg}`, 'warn');
+        break;
+      }
+      case 'run_finished': {
+        const id = ev.run_id != null ? String(ev.run_id) : null;
+        const o = str(ev.outcome, 20);
+        const r = id && M.byRun.get(id);
+        if (r) { r.outcome = o; r.keys = false; if (ev.mode) r.mode = str(ev.mode, 12); }
+        else if (id && M.stale.has(id)) { /* the replay already took over this row */ }
+        const name = r ? r.kid : (id && M.stale.get(id) ? M.stale.get(id).kid : who);
+        say(ev, name, o === 'resolved' ? `Run ${id} finished: resolved${ev.mode ? ' (' + str(ev.mode, 12) + ')' : ''}.`
+          : o === 'no_store' ? `Run ${id} finished: no store found, the packed toy stays.` : `Run ${id} finished: ${o}.`, o === 'resolved' ? 'good' : o === 'failed' ? 'bad' : 'warn');
+        break;
+      }
+      case 'batch_finished': {
+        const b = batchOf(ev.batch_id);
+        if (b) { b.finished = true; if (M.authBatch === b.id) M.authBatch = null; }
+        say(ev, '', `Batch ${b ? b.id : ''} finished. Keys are locked again.`, 'note');
+        break;
+      }
+      case 'pickup_done':
+        say(ev, str(ev.for_kid, 40), `Picked up ${str(ev.product, 120)} at ${str(ev.store, 60)}.`, 'good');
+        break;
+      case 'delivered':
+        if (ev.stop_id != null) M.delivered.set(String(ev.stop_id), !!ev.right_toy);
+        say(ev, str(ev.kid, 40), `Delivered: ${str(ev.gift, 120)}. ${ev.right_toy ? 'The right toy.' : 'Not the toy that was wanted.'}`, ev.right_toy ? 'good' : 'bad');
+        break;
+      case 'night_over':
+        M.night = { right: num(ev.right_toys, 0), total: num(ev.total, 0) };
+        say(ev, '', `The night is over: ${M.night.right} of ${M.night.total} kids got the right toy.`, 'good');
+        break;
+      default: {
+        const rest = Object.keys(ev).filter(k => k !== 'type' && k !== 'ts' && k !== 'run_id' && k !== 'kid_id').map(k => `${k}: ${str(ev[k], 80)}`).join(', ');
+        say(ev, who, `${type.replace(/_/g, ' ')}${rest ? ' (' + rest + ')' : ''}`, 'note');
+      }
+    }
+  }
+  /* state is the truth for keys and for runs whose events we missed */
+  function reconcile() {
+    const holders = S.keys && Array.isArray(S.keys.holders) ? S.keys.holders.map(String) : null;
+    for (const r of arr(S.runs)) {
+      if (!r || r.run_id == null) continue;
+      const id = String(r.run_id);
+      let row = M.byRun.get(id);
+      if (!row && r.status === 'running' && !M.stale.has(id)) row = rowFor({ run_id: id, kid_id: r.kid_id, kid: r.kid, wanted: r.wanted }, true);
+      if (!row) continue;
+      if (!row.outcome && r.status && r.status !== 'running') row.outcome = str(r.status, 20);
+      if (!row.mode && r.mode) row.mode = str(r.mode, 12);
+    }
+    if (holders) M.rows.forEach(row => { if (row.runId) { row.keys = holders.includes(row.runId); if (row.keys) row.keysEver = true; } });
+    if (S.keys && S.keys.locked === false && M.authBatch) { const b = M.batches.get(M.authBatch); if (b && b.auth === 'requested') b.auth = 'ok'; M.authBatch = null; }
+  }
+  let flashTimer = 0, noticeTimer = 0;
+  function flash(kind, title, sub, ms) {
+    M.flash = { kind, title, sub };
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(() => { M.flash = null; schedule(); }, ms);
+  }
+  function notice(kind, text, ms) {
+    M.notice = { kind, text };
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(() => { M.notice = null; schedule(); }, ms);
+  }
+
+  /* =====================================================================
+     Drawing
+     ===================================================================== */
+  let pending = false;
+  function schedule() {
+    if (pending) return;
+    pending = true;
+    const run = () => { if (!pending) return; pending = false; render(); };
+    requestAnimationFrame(run);
+    setTimeout(run, 150);               // still draws when the tab is not being painted
+  }
+  function render() {
+    try { renderTop(); } catch (e) { console.error('renderTop', e); }
+    try { renderStrip(); } catch (e) { console.error('renderStrip', e); }
+    try { renderRuns(); } catch (e) { console.error('renderRuns', e); }
+    try { renderOverlays(); } catch (e) { console.error('renderOverlays', e); }
+    if (logDirty) { term.scrollTop = term.scrollHeight; logDirty = false; }
+  }
+
+  /* ---------- A. the sleigh ---------- */
+  const finished = s => s && (s.status === 'delivered' || s.status === 'done');
+  function rightToy(s) {
+    if (typeof s.right_toy === 'boolean') return s.right_toy;
+    const known = M.delivered.get(String(s.id));
+    if (known != null) return known;
+    return s.was_packed != null || norm(s.packed) === norm(s.wanted);
+  }
+  function buildStopRow() {
+    const u = { root: h('div', 'row'), dot: h('i', 'dot'), num: h('span', 'num'), kid: h('span', 'kid'), addr: h('span', 'addr'),
+                gift: h('span', 'gift'), stat: h('span', 'stat'), eta: h('span', 'eta'), lastEta: null };
+    u.root.append(u.dot, u.num, u.kid, u.addr, u.gift, u.stat, u.eta);
+    return u;
+  }
+  function renderTop() {
+    const pov = $('#pov');
+    if (!S) return;
+    const stops = arr(S.stops).filter(s => s && typeof s === 'object');
+    const clock = num(S.clock), nextId = S.sleigh ? S.sleigh.next_stop_id : null;
+    const box = $('#stops');
+    $('#stopsEmpty').hidden = stops.length > 0;
+    const pickupFor = new Map();
+    stops.forEach(s => { if (s.kind === 'pickup') pickupFor.set(String(s.for_kid_id), s); });
+
+    const keys = [];
+    let kidsTotal = 0, kidsDone = 0, right = 0, done = 0, changed = 0;
+    stops.forEach(s => {
+      const pickup = s.kind === 'pickup';
+      const key = (pickup ? 'p' : 'k') + s.id;
+      keys.push(key);
+      let u = stopUI.get(key), isNew = false;
+      if (!u) { u = buildStopRow(); stopUI.set(key, u); isNew = stopsSeen; }
+      const fin = finished(s), isNext = !fin && same(s.id, nextId);
+      let c = 'row', statText = '', gift, title, giftChg = null;
+      if (fin) done++;
+      if (pickup) {
+        c += ' pickup' + (fin ? ' done' : '');
+        put(u.num, 'P'); put(u.kid, 'Pickup'); put(u.addr, str(s.store, 60));
+        gift = [['span', 'sub', `for ${str(s.for_kid, 40)}: `], ['span', 'to', str(s.product, 160)]];
+        statText = fin ? 'Picked up' : 'New pickup';
+        title = `Pickup at ${str(s.store, 60)}, ${str(s.address, 120)}: ${str(s.product, 160)}${s.price ? ', ' + str(s.price, 20) : ''} for ${str(s.for_kid, 40)}`;
+      } else {
+        kidsTotal++;
+        const st = str(s.status, 20) || 'planned';
+        put(u.num, String(s.id).padStart(2, '0')); put(u.kid, str(s.kid, 40)); put(u.addr, str(s.address, 120));
+        title = `${str(s.kid, 40)}, ${str(s.address, 120)}`;
+        if (st === 'changed') {
+          changed++; c += ' changed';
+          gift = [['div', 'chg', ''], ['div', 'at', str(s.address, 120)]];
+          giftChg = [['s', '', str(s.packed, 80)], ['span', 'to', ` → ${str(s.wanted, 80)}`]];
+          statText = 'Wish changed';
+        } else if (st === 'resolved') {
+          c += ' resolved';
+          const p = pickupFor.get(String(s.id));
+          gift = [['div', 'chg', str(s.packed, 120)], ['div', 'at', str(s.address, 120) + (s.was_packed ? ` · instead of ${str(s.was_packed, 80)}` : '')]];
+          statText = p ? `Pick up at ${str(p.store, 60)}` : 'New toy on the way';
+        } else if (st === 'unresolved') {
+          c += ' unresolved';
+          gift = [['span', '', str(s.packed, 80)], ['span', 'sub', ` · wanted ${str(s.wanted, 80)}`]];
+          statText = 'No store found';
+          if (s.note) title += `. ${str(s.note, 300)}`;
+        } else if (st === 'delivered') {
+          kidsDone++;
+          const ok = rightToy(s); if (ok) right++;
+          c += ' delivered' + (ok ? '' : ' wrong');
+          gift = [['span', '', str(s.packed, 120)]].concat(ok ? [] : [['span', 'sub', ` · wanted ${str(s.wanted, 80)}`]]);
+          statText = ok ? 'Delivered ✓' : 'Delivered, wrong toy';
+        } else {
+          gift = [['span', '', str(s.packed, 80)]];
+          if (norm(s.packed) !== norm(s.wanted) && s.wanted) gift.push(['span', 'sub', ` · wants ${str(s.wanted, 80)}`]);
+          statText = 'Planned';
+        }
+      }
+      if (isNext) c += ' next';
+      if (u.fresh) c += ' fresh';
+      if (isNew) { c += ' fresh'; u.fresh = true; }
+      cls(u.root, c);
+      fill(u.gift, gift); if (giftChg) fill(u.gift.firstChild, giftChg); else if (u.gift.firstChild) u.gift.firstChild._sig = null;
+      put(u.stat, statText); tip(u.root, title); tip(u.stat, statText);
+      const eta = num(s.eta, NaN);
+      const left = eta - clock;
+      put(u.eta, fin || !Number.isFinite(eta) ? '' : left < 0.5 ? 'now' : `in ${Math.round(left)} min`);
+      if (!fin && u.lastEta != null && Number.isFinite(eta) && eta - u.lastEta > 0.9 && stopsSeen && !isNew) {
+        u.eta.classList.remove('shift'); void u.eta.offsetWidth; u.eta.classList.add('shift');
+      }
+      u.lastEta = Number.isFinite(eta) ? eta : u.lastEta;
+    });
+    for (const [key, u] of stopUI) if (!keys.includes(key)) { u.root.remove(); stopUI.delete(key); }
+    const want = keys.map(k => stopUI.get(k).root);
+    const have = Array.from(box.children).filter(n => n.classList.contains('row'));
+    if (want.length !== have.length || want.some((n, i) => n !== have[i])) want.forEach(n => box.appendChild(n));
+    stopsSeen = true;
+
+    fill($('#stopsNote'), changed
+      ? [['b', '', plural(changed, 'wish', 'wishes') + ' changed'], ['span', '', ` · right toys delivered `], ['b', '', `${right} of ${kidsTotal}`]]
+      : [['span', '', 'Right toys delivered '], ['b', '', `${right} of ${kidsTotal}`], ['span', '', ` · minute ${Math.floor(clock)}`]]);
+
+    const lastEta = stops.reduce((m, s) => Math.max(m, num(s.eta, 0)), 0);
+    gauge(0, lastEta ? clock / (lastEta + 3) : 0, `${Math.floor(clock)} min`);
+    gauge(1, stops.length ? done / stops.length : 0, `${done} of ${stops.length}`);
+    gauge(2, kidsTotal ? right / kidsTotal : 0, `${right} of ${kidsTotal}`);
+
+    const next = stops.find(s => same(s.id, nextId) && !finished(s)) || stops.find(s => !finished(s));
+    const running = !!S.running;
+    cls(pov, 'pov' + (running ? '' : ' parked'));
+    put($('#plate'), running ? 'Sleigh Ops' : clock > 0 ? (next ? 'Paused' : 'Sleigh Ops') : 'Ready for take-off');
+    if (next) {
+      const left = num(next.eta, NaN) - clock;
+      const when = !Number.isFinite(left) ? '' : left < 0.5 ? 'arriving now' : `in ${Math.round(left)} min`;
+      put($('#nextLabel'), running ? 'Next stop' : clock > 0 ? 'Next stop (paused)' : 'First stop (press S to fly)');
+      if (next.kind === 'pickup') {
+        put($('#nextWho'), `Pickup: ${str(next.store, 60)}`);
+        put($('#nextWhat'), `${when} · for ${str(next.for_kid, 40)}: ${str(next.product, 120)}`);
+      } else {
+        put($('#nextWho'), `${str(next.kid, 40)} · ${str(next.address, 120)}`);
+        put($('#nextWhat'), `${when} · ${str(next.packed, 120)}`);
+      }
+    } else {
+      put($('#nextLabel'), 'Route'); put($('#nextWho'), stops.length ? 'All stops done' : 'Waiting for the route'); put($('#nextWhat'), stops.length ? 'Heading home' : '');
+    }
+  }
+
+  /* ---------- status strip ---------- */
+  function renderStrip() {
+    const led = $('#connLed');
+    cls(led, 'led ' + (conn === 'open' || conn === 'sim' ? 'on' : conn === 'connecting' ? 'busy' : 'off'));
+    put($('#connTxt'), conn === 'open' ? 'connected' : conn === 'sim' ? 'simulated stream' : conn === 'connecting' ? 'connecting' : 'not connected, retrying');
+    const mode = S ? norm(S.mode) : '';
+    const tag = $('#modeTag');
+    cls(tag, 'tagp mode-' + (['live', 'test', 'replay'].includes(mode) ? mode : 'none'));
+    put(tag, mode ? mode.toUpperCase() : '-');
+    $('#banTest').hidden = !(mode === 'test' || M.rows.some(r => r.mode === 'test' && !r.outcome));
+    $('#banSim').hidden = !DEMO;
+
+    const keys = S && S.keys, pendingAuth = authPending();
+    const holders = keys && Array.isArray(keys.holders) ? keys.holders.length : M.rows.filter(r => r.keys).length;
+    const unlocked = keys ? keys.locked === false : holders > 0;
+    let keyText, ledC;
+    if (pendingAuth) { keyText = 'locked, waiting for Santa\'s fingerprint'; ledC = 'busy'; }
+    else if (unlocked) { keyText = holders ? `unlocked for ${plural(holders, 'run')}` : 'unlocked'; ledC = 'on'; }
+    else { keyText = 'locked'; ledC = ''; }
+    put($('#keyTxt'), keyText); cls($('#keyLed'), 'led ' + ledC);
+    cls($('#pad'), 'pad' + (pendingAuth ? ' needs' : unlocked ? ' granted' : ''));
+    put($('#padTxt'), pendingAuth ? 'Touch the reader' : unlocked ? 'Unlocked' : 'Locked');
+
+    let seen = 0;
+    for (const n of M.secretRuns.values()) seen += n;
+    if (S && S.secrets_seen_by_model != null) seen = Math.max(num(S.secrets_seen_by_model, 0), 0);
+    put($('#secretsNum'), seen);
+    cls($('#secrets'), 'secrets' + (seen ? ' bad' : ''));
+  }
+  function authPending() {
+    if (!M.authBatch) return null;
+    const b = M.batches.get(M.authBatch);
+    return b && b.auth === 'requested' && !b.finished ? b : null;
+  }
+
+  /* ---------- overlays: fingerprint band, fallback notice, finale ---------- */
+  function renderOverlays() {
+    const band = $('#band'), b = authPending();
+    if (b) {
+      const rows = M.rows.filter(r => same(r.batchId, b.id));
+      const n = b.kidIds.length || rows.length || 1;
+      const names = (b.kidIds.length ? b.kidIds.map(kidName) : rows.map(r => r.kid)).filter(Boolean).join(', ');
+      cls(band, 'band ask');
+      put($('#bandTitle'), `Santa, touch the fingerprint reader to unlock your keys for ${plural(n, 'change')}`);
+      put($('#bandSub'), (names ? names + '. ' : '') + 'One fingerprint covers the whole batch.');
+      band.hidden = false;
+    } else if (M.flash) {
+      cls(band, 'band ' + M.flash.kind);
+      put($('#bandTitle'), M.flash.title); put($('#bandSub'), M.flash.sub);
+      band.hidden = false;
+    } else band.hidden = true;
+
+    const nt = $('#notice');
+    if (M.notice) { cls(nt, 'notice ' + (M.notice.kind === 'warn' ? '' : M.notice.kind)); put(nt, M.notice.text); nt.hidden = false; }
+    else nt.hidden = true;
+    $('#hints').hidden = !!M.notice;
+
+    const fin = $('#finale');
+    const stops = S ? arr(S.stops) : [];
+    const show = !!M.night && (!S || stops.every(finished));
+    if (show) {
+      put($('#finaleNum'), `${M.night.right} of ${M.night.total}`);
+      put($('#finaleTxt'), M.night.right === M.night.total ? 'Every kid got the right toy. Merry Christmas!' : 'kids got the right toy. Merry Christmas!');
+    }
+    fin.hidden = !show;
+  }
+
+  /* ---------- B. one flowchart row per run ---------- */
+  function mkNode(extra, title, lines) {
+    const root = h('div', 'node ' + extra), t = h('div', 't'), ico = h('i', 'ico'), name = h('span', '', title);
+    t.append(ico, name); root.append(t);
+    const d = lines.map(c => { const n = h('div', 'd ' + c); root.append(n); return n; });
+    return { root, base: 'node ' + extra, name, d };
+  }
+  function mkConn() { const c = h('div', 'conn'); c.append(h('i', 'pk')); return c; }
+  function buildRow() {
+    const u = { root: h('div', 'run') };
+    /* compact line, used when more than three rows exist */
+    u.mini = h('div', 'mini-line');
+    u.mKey = h('span', 'keymark'); u.mKey.innerHTML = KEY_SVG;
+    u.mKid = h('b'); u.mWhat = h('span', 'what'); u.mPill = h('span', 'pill'); u.mSum = h('span', 'sum');
+    u.mini.append(u.mKey, u.mKid, u.mWhat, u.mPill, u.mSum);
+
+    u.flow = h('div', 'flow');
+    /* 1. change detected (also the row's name tag, key mark and outcome) */
+    u.head = h('div', 'node head done');
+    const lab = h('div', 'lab'); u.headLab = h('span', '', 'Change detected');
+    u.key = h('span', 'keymark'); u.key.innerHTML = KEY_SVG;
+    lab.append(u.headLab, u.key);
+    const l2 = h('div', 'l2'); u.who = h('div', 'who'); u.pill = h('span', 'pill'); l2.append(u.who, u.pill);
+    u.what = h('div', 'what');
+    u.mtag = h('div', 'mtag');
+    u.head.append(lab, l2, u.what, u.mtag);
+    /* 2. Santa unlocks */
+    u.c1 = mkConn();
+    u.unlock = mkNode('unlock', 'Santa unlocks', ['', 'one']);
+    /* 3. lead elf plans */
+    u.c2 = mkConn();
+    u.plan = mkNode('plan', 'Lead elf plans', ['q three', 'one', 'one']);
+    /* 4. three search elves, with two-way wires to the lead elf's desk */
+    u.fan = h('div', 'fan'); u.elves = h('div', 'elves'); u.wires = h('div', 'wires');
+    u.lane = {};
+    AREAS.forEach(a => {
+      const L = {};
+      L.conn = mkConn(); u.fan.append(L.conn);
+      L.elf = h('div', 'elf'); const e1 = h('div', 'e1'); L.name = h('b', '', a); L.rnd = h('em', 'rnd'); L.cnt = h('span', 'cnt');
+      e1.append(h('i', 'ico'), L.name, L.rnd, L.cnt); L.e2 = h('div', 'e2'); L.elf.append(e1, L.e2); u.elves.append(L.elf);
+      const wire = h('div', 'wire');
+      L.fwd = h('div', 'w fwd'); L.fwdLbl = h('span', 'lbl'); L.fwd.append(h('i', 'pk'), L.fwdLbl);
+      L.back = h('div', 'w back'); L.backLbl = h('span', 'lbl'); L.back.append(h('i', 'pk'), L.backLbl);
+      wire.append(L.fwd, L.back); u.wires.append(wire);
+      u.lane[a] = L;
+    });
+    /* 5. checks, send back, checks again */
+    u.review = h('div', 'review'); u.bus = h('div', 'bus'); const steps = h('div', 'steps');
+    const mkStep = title => {
+      const root = h('div', 'step'), t = h('div', 't'), sumr = h('span', 'sumr'), d = h('div', 'd');
+      t.append(h('i', 'ico'), h('span', 'nm', title), sumr); root.append(t, d); steps.append(root);
+      return { root, sumr, d };
+    };
+    u.chk1 = mkStep('Checks'); u.send = mkStep('Lead elf sends elves back'); u.chk2 = mkStep('Checks again');
+    u.review.append(u.bus, steps);
+    /* 6. pick, 7. route */
+    u.c3 = mkConn();
+    u.pick = mkNode('pick', 'Lead elf picks', ['big', 'prod', 'meta', 'why']);
+    u.pickPrice = h('span', 'price'); u.pick.name.parentNode.append(u.pickPrice);
+    u.c4 = mkConn();
+    u.route = mkNode('route', 'Route updated', ['big', '', 'one']);
+    u.flow.append(u.head, u.c1, u.unlock.root, u.c2, u.plan.root, u.fan, u.elves, u.wires, u.review, u.c3, u.pick.root, u.c4, u.route.root);
+    u.root.append(u.mini, u.flow);
+    return u;
+  }
+  const setNode = (n, state) => cls(n.root, n.base + ' ' + state);
+  const connState = (c, state) => cls(c, 'conn' + (state ? ' ' + state : ''));
+  const countText = (elf) => elf.error && !elf.count ? 'problem' : elf.count ? plural(elf.count, 'store') : 'nothing found';
+
+  function renderRow(row, open) {
+    const u = row.ui;
+    const b = row.batchId != null ? M.batches.get(String(row.batchId)) : null;
+    const status = row.outcome ? (['resolved', 'no_store', 'failed'].includes(row.outcome) ? row.outcome : 'failed') : row.started ? 'running' : 'waiting';
+    const ended = !!row.outcome;
+    const dead = status === 'failed' || row.runDone === 'failed';
+    const live = s => dead && s === 'working' ? 'failed' : (ended && s === 'working' ? 'skipped' : s);   // nothing keeps spinning after the end
+
+    cls(u.root, 'run ' + status + (open ? '' : ' mini') + (row.isNew ? ' fresh' : ''));
+    const pillText = status === 'waiting' ? (b && b.auth === 'requested' ? 'Waiting' : b && b.auth === 'failed' ? 'Not unlocked' : 'Queued')
+      : status === 'running' ? 'Working' + ago(row.t0) : status === 'resolved' ? 'Resolved' : status === 'no_store' ? 'No store' : 'Failed';
+    const keyText = row.keys ? 'holds keys' : row.keysEver ? 'keys returned' : 'no keys';
+    const modeText = row.mode === 'replay' ? 'Replay of a saved search' : row.mode === 'test' ? 'Test data, not real' : '';
+
+    /* compact line */
+    cls(u.mKey, 'keymark' + (row.keys ? ' lit' : '')); tip(u.mKey, keyText);
+    put(u.mKid, row.kid); put(u.mWhat, `${row.packed || '?'} → ${row.wanted || '?'}`);
+    cls(u.mPill, 'pill ' + status); put(u.mPill, pillText);
+    put(u.mSum, (modeText ? modeText + '. ' : '') + (row.route ? `Pickup at ${row.route.store}: ${row.route.product}, ${mins(row.route.added)} min added.`
+      : row.refused ? `Route update refused: ${row.refused}` : row.noStore ? row.noStore : row.error ? row.error : row.pick ? `Picked ${row.pick.store}.` : ''));
+    if (!open) return;
+
+    /* 1. change */
+    put(u.who, row.kid || 'Unknown kid');
+    fill(u.what, [['s', '', row.packed || '?'], ['span', '', ' → '], ['b', '', row.wanted || '?']]);
+    tip(u.head, `${row.kid}: ${row.packed} → ${row.wanted}${row.runId ? ' · run ' + row.runId : ''}${row.fallback ? ' · ' + row.fallback : ''}`);
+    cls(u.key, 'keymark' + (row.keys ? ' lit' : '')); tip(u.key, keyText);
+    cls(u.pill, 'pill ' + status); put(u.pill, pillText);
+    cls(u.mtag, 'mtag' + (modeText ? (row.mode === 'test' ? ' test' : ' replay') : row.keys ? ' keys' : ''));
+    put(u.mtag, modeText || (row.keys ? 'holds the keys' : row.keysEver ? 'keys given back' : status === 'waiting' ? 'no keys yet' : 'no keys'));
+    tip(u.mtag, row.fallback || modeText);
+
+    /* 2. unlock (one fingerprint for the whole batch) */
+    let un = 'waiting', unA = '', unB = '';
+    const auth = b ? b.auth : 'none';
+    if (auth === 'requested') { un = 'wait'; unA = 'Waiting for the fingerprint' + ago(b.t0); unB = b.kidIds.length > 1 ? `one touch for ${b.kidIds.length}` : ''; }
+    else if (auth === 'ok') { un = 'done'; unA = b.simulated ? 'No real keys needed' : 'Unlocked'; unB = b.simulated ? (row.mode === 'replay' ? 'saved search' : 'test data') : (b.keys.join(', ') || 'for this batch'); }
+    else if (auth === 'failed') { un = 'failed'; unA = 'Keys stay locked'; unB = b.reason; }
+    else if (row.started) { un = 'done'; unA = row.mode === 'live' ? 'Unlocked' : 'No real keys needed'; }
+    else { unA = 'Not asked yet'; }
+    setNode(u.unlock, un); put(u.unlock.d[0], unA); put(u.unlock.d[1], unB); tip(u.unlock.root, [unA, unB].filter(Boolean).join(' · '));
+    connState(u.c1, un === 'done' || un === 'failed' ? 'done' : un === 'wait' ? 'flow' : '');
+
+    /* 3. plan */
+    const pl = row.plan ? 'done' : live(row.started ? 'working' : 'waiting');
+    setNode(u.plan, pl);
+    put(u.plan.d[0], row.plan ? `"${row.plan.query}"` : pl === 'working' ? 'Writing the search' + ago(row.t0) : pl === 'failed' ? (row.error || 'Stopped') : '');
+    put(u.plan.d[1], row.plan && row.plan.must.length ? 'must say: ' + row.plan.must.join(', ') : '');
+    put(u.plan.d[2], row.plan && row.plan.avoid.length ? 'avoid: ' + row.plan.avoid.join(', ') : '');
+    tip(u.plan.root, row.plan ? [row.plan.query, row.plan.note].filter(Boolean).join(' · ') : '');
+    connState(u.c2, row.started ? (row.plan ? 'done' : pl === 'working' ? 'flow' : 'done') : '');
+
+    /* 4. elves and wires */
+    let anyR1 = false, allR1 = true, r2sent = 0, r2back = 0, anyFwdMoving = false;
+    AREAS.forEach(a => {
+      const elf = row.elves[a], L = u.lane[a];
+      const st = elf.state === 'working' ? live('working') : elf.state;
+      const es = st === 'skipped' ? 'idle' : st;
+      cls(L.elf, 'elf ' + (es === 'idle' ? 'idle' : es));
+      cls(L.rnd, 'rnd' + (elf.follow && elf.follow.kind === 'retry' ? ' retry' : ''));
+      put(L.rnd, elf.round >= 2 || elf.follow ? 'round 2' : '');
+      put(L.cnt, es === 'working' ? ((elf.round >= 2 ? '' : 'searching') + ago(elf.t0).replace(' ·', '')).trim() || 'out again' : elf.answered ? (elf.error && !elf.count ? 'problem' : plural(elf.count, 'store')) : es === 'failed' ? 'stopped' : '');
+      /* stores as chips: green when they pass the checks, struck through and dropping when they do not */
+      const outAgain = es === 'working' && elf.round >= 2 && elf.follow;        // round 2: show what the lead elf asked for
+      if (elf.found.length && !outAgain) {
+        const sig = 'f' + elf.found.length;
+        if (L.e2._kind !== sig) { L.e2.textContent = ''; L.e2._kind = sig; elf.found.forEach(() => L.e2.append(h('span', 'sc'))); }
+        const isPicked = f => row.pick && norm(row.pick.store) === norm(f.store) && f.verdict !== 'drop';
+        const rank = f => isPicked(f) ? 0 : f.verdict === 'pass' ? 1 : f.verdict === 'drop' ? 3 : 2;
+        elf.found.map((f, i) => [rank(f), i, f]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).forEach(([, , f], i) => {
+          const chip = L.e2.children[i];
+          const picked = isPicked(f);
+          cls(chip, 'sc' + (picked ? ' picked' : f.verdict === 'pass' ? ' pass' : f.verdict === 'drop' ? ' drop' : ''));
+          put(chip, row.mode === 'test' ? f.store.replace(/^TEST (STORE )?/i, '') || f.store : f.store);
+          tip(chip, `${f.store}: ${f.product}${f.price ? ', ' + f.price : ''}${f.stock ? ', ' + stockWord(f.stock) : ''}` + (f.verdict === 'drop' ? `. Dropped: ${f.reason}` : f.verdict === 'pass' ? '. Passed the checks' : ''));
+        });
+      } else {
+        const text = outAgain ? `${elf.follow.kind}: ${elf.follow.text}` : es === 'working' ? elf.query : elf.answered ? (elf.error || 'no store came back') : es === 'failed' ? (elf.error || '') : 'waiting for the plan';
+        if (L.e2._kind !== 'q') { L.e2.textContent = ''; L.e2._kind = 'q'; L.e2.append(h('span', 'qq')); }
+        put(L.e2.firstChild, text);
+      }
+      tip(L.elf, elf.query ? `${a} elf: ${elf.query}` : `${a} elf`);
+      connState(L.conn, elf.round === 1 && es === 'working' ? 'flow' : elf.round >= 1 ? 'done' : '');
+      /* results travel forward to the desk */
+      const fr = elf.answered >= 2 ? 2 : elf.answered;
+      cls(L.fwd, 'w fwd' + (fr ? ' on r' + fr : '') + (fr && elf.state === 'failed' ? ' bad' : fr && !elf.count ? ' empty' : ''));
+      put(L.fwdLbl, fr ? (fr === 2 ? 'answer: ' : '') + countText(elf) : '');
+      /* follow-ups travel back to the elf */
+      const fo = elf.follow;
+      const outstanding = fo && elf.answered < 2 && !ended && !dead;
+      cls(L.back, 'w back' + (fo ? ' on ' + fo.kind + (outstanding ? ' flow' : '') : ''));
+      fill(L.backLbl, fo ? [['b', '', fo.kind], ['span', '', fo.text]] : []);
+      tip(L.back, fo ? `${fo.kind}: ${fo.text}` : '');
+      if (elf.answered >= 1) anyR1 = true; else allR1 = false;
+      if (fo) { r2sent++; if (elf.answered >= 2) r2back++; }
+      if (es === 'working') anyFwdMoving = true;
+    });
+
+    /* 5. the desk */
+    const c1 = row.checks[1], c2 = row.checks[2];
+    const decided = !!(row.pick || row.noStore || row.route);
+    const dropText = c => c.dropped.map(d => `✗ ${d.store}: ${d.reason}`).join('   ');
+    const chk1 = c1 ? 'done' : live(anyR1 ? (allR1 ? 'working' : 'waiting') : 'waiting');
+    cls(u.chk1.root, 'step ' + chk1);
+    put(u.chk1.sumr, c1 ? `${c1.passed.length} passed · ${c1.dropped.length} dropped` : chk1 === 'working' ? 'checking' : '');
+    cls(u.chk1.d, 'd' + (c1 && c1.dropped.length ? ' dropline' : ''));
+    put(u.chk1.d, c1 ? (c1.dropped.length ? dropText(c1) : 'every result passed the rules in code') : 'product, address, map, minutes added');
+    tip(u.chk1.root, c1 ? (c1.dropped.length ? dropText(c1) : 'all passed') : '');
+
+    const send = row.followups.length ? 'done' : (decided || c2) ? 'skipped' : live(c1 ? 'working' : 'waiting');
+    cls(u.send.root, 'step ' + send);
+    put(u.send.sumr, row.followups.length ? '×' + row.followups.length : send === 'working' ? 'deciding' + ago(row.tChecks[1]) : send === 'skipped' ? 'skipped' : '');
+    cls(u.send.d, 'd' + (row.followups.length ? ' sent' : ''));
+    put(u.send.d, row.followups.length ? row.followups.map(f => `${f.kind} → ${f.area}`).join(' · ') : 'confirm the best store, retry empty areas');
+    tip(u.send.root, row.followups.map(f => `${f.area} (${f.kind}): ${f.text}`).join('\n'));
+
+    const chk2 = c2 ? 'done' : (decided && !c2) ? 'skipped' : live(r2sent && r2back === r2sent ? 'working' : 'waiting');
+    cls(u.chk2.root, 'step ' + chk2);
+    put(u.chk2.sumr, c2 ? `${c2.passed.length} passed · ${c2.dropped.length} dropped` : chk2 === 'working' ? 'checking' : chk2 === 'skipped' ? 'skipped' : '');
+    cls(u.chk2.d, 'd' + (c2 && c2.dropped.length ? ' dropline' : ''));
+    put(u.chk2.d, c2 ? (c2.dropped.length ? dropText(c2) : 'every result passed the rules in code') : 'the answers go through the same rules');
+    tip(u.chk2.root, c2 ? (c2.dropped.length ? dropText(c2) : 'all passed') : '');
+    cls(u.bus, 'bus' + (anyFwdMoving ? ' busy' : anyR1 ? ' on' : ''));
+
+    /* 6. pick */
+    const p = row.pick;
+    const pk = p ? 'done' : row.noStore ? 'none' : live(((c2 || (c1 && send === 'skipped')) && row.started) ? 'working' : 'waiting');
+    setNode(u.pick, pk);
+    put(u.pick.name, row.noStore && !p ? 'Lead elf: no store' : 'Lead elf picks');
+    if (p) {
+      if (/^https:\/\//i.test(p.url)) {
+        if (u.pick.d[0]._url !== p.url) { const a = h('a', '', p.store); a.href = p.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; u.pick.d[0].textContent = ''; u.pick.d[0].append(a); u.pick.d[0]._url = p.url; }
+        else put(u.pick.d[0].firstChild, p.store);
+      } else { u.pick.d[0]._url = null; put(u.pick.d[0], p.store); }
+      put(u.pick.d[1], p.product);
+      put(u.pickPrice, p.price);
+      put(u.pick.d[2], p.stock ? stockWord(p.stock) : '');
+      cls(u.pick.d[3], 'd why ' + (p.product.length > 64 ? 'c1' : p.product.length > 32 ? 'c2' : 'c3'));
+      put(u.pick.d[3], p.reason);
+      tip(u.pick.root, `${p.store}${p.address ? ', ' + p.address : ''}: ${p.product}. ${[p.price, p.stock ? stockWord(p.stock) : ''].filter(Boolean).join(', ')}. ${p.reason}`);
+    } else {
+      u.pick.d[0]._url = null; put(u.pickPrice, '');
+      put(u.pick.d[0], row.noStore ? 'No store passed' : ''); put(u.pick.d[1], '');
+      put(u.pick.d[2], pk === 'working' ? 'Choosing one store' + ago(row.tChecks[2] || row.tChecks[1]) : pk === 'failed' ? 'Stopped' : '');
+      cls(u.pick.d[3], 'd why c3');
+      put(u.pick.d[3], row.noStore || (pk === 'failed' ? (row.error || '') : ''));
+      tip(u.pick.root, row.noStore || row.error || '');
+    }
+    connState(u.c3, p || row.noStore ? 'done' : pk === 'working' ? 'flow' : '');
+
+    /* 7. route */
+    const rt = row.route;
+    const rs = rt ? 'done' : row.refused ? 'failed' : row.noStore ? 'skipped' : live(p ? 'working' : 'waiting');
+    setNode(u.route, rs);
+    put(u.route.name, row.refused && !rt ? 'Route refused' : 'Route updated');
+    put(u.route.d[0], rt ? `+${mins(rt.added)} min` : row.refused ? 'Not added' : '');
+    put(u.route.d[1], rt ? `new pickup stop before ${rt.before != null && !same(rt.before, row.kidId) ? 'stop ' + rt.before : (row.kid || 'the kid') + "'s house"}`
+      : row.refused ? row.refused : row.noStore ? 'the packed toy stays' : rs === 'working' ? 'adding the pickup stop' + ago(row.tPick) : '');
+    put(u.route.d[2], '');
+    tip(u.route.root, rt ? `${rt.store}, ${rt.address}. ${rt.reason}` : row.refused || '');
+    connState(u.c4, rt || row.refused ? 'done' : rs === 'working' ? 'flow' : '');
+  }
+
+  let ghostEl = null;
+  function ghost() {
+    if (ghostEl) return ghostEl;
+    const u = buildRow();
+    cls(u.root, 'run ghost');
+    put(u.headLab, 'Waiting for a change');
+    put(u.who, 'No wish has changed');
+    put(u.what, 'Each changed wish gets its own row here.');
+    u.key.hidden = true; u.pill.hidden = true; u.mtag.hidden = true;
+    AREAS.forEach(a => { u.lane[a].e2.append(h('span', 'qq', 'search elf')); });
+    put(u.chk1.d, 'rules in code'); put(u.send.d, 'confirm or retry'); put(u.chk2.d, 'rules in code');
+    ghostEl = u.root;
+    return ghostEl;
+  }
+  function renderRuns() {
+    if (!M.rows.length) {
+      if (runsBox.firstChild !== ghost() || runsBox.children.length !== 1) { runsBox.textContent = ''; runsBox.append(ghost()); }
+      return;
+    }
+    const bseq = r => { const b = r.batchId != null ? M.batches.get(String(r.batchId)) : null; return b ? b.seq : r.seq; };
+    const order = M.rows.slice().sort((a, b) => (bseq(b) - bseq(a)) || (a.seq - b.seq));      // newest batch on top
+    const open = new Set();
+    order.forEach(r => { if (!r.outcome) open.add(r); });                                      // a working row is never collapsed
+    order.forEach(r => { if (open.size < MAX_OPEN) open.add(r); });
+    order.forEach(r => {
+      if (!r.ui) { r.ui = buildRow(); r.isNew = true; setTimeout(() => { r.isNew = false; }, 900); }
+      renderRow(r, open.has(r));
+    });
+    const want = order.map(r => r.ui.root);
+    const have = Array.from(runsBox.children);
+    if (want.length !== have.length || want.some((n, i) => n !== have[i])) { runsBox.textContent = ''; want.forEach(n => runsBox.appendChild(n)); }
+  }
+
+  /* =====================================================================
+     Transport and keys
+     ===================================================================== */
+  let es = null, retryTimer = 0;
+  function connect() {
+    clearTimeout(retryTimer);
+    if (es) { try { es.close(); } catch (e) { /* ignore */ } }
+    conn = 'connecting'; schedule();
+    try { es = new EventSource('/api/events'); }
+    catch (e) { conn = 'down'; schedule(); retryTimer = setTimeout(connect, 2000); return; }
+    es.onopen = () => {
+      /* the server replays its history to every new connection, so start clean: no duplicate rows or log lines */
+      resetModel();
+      conn = 'open'; schedule();
+    };
+    es.onmessage = e => {
+      let ev; try { ev = JSON.parse(e.data); } catch (err) { return; }
+      handleEvent(ev);
+    };
+    es.onerror = () => {
+      conn = 'down'; schedule();
+      if (es && es.readyState === 2) { clearTimeout(retryTimer); retryTimer = setTimeout(connect, 1500); }   // closed for good: reconnect ourselves
+    };
+  }
+  let toastTimer = 0;
+  function toast(text) {
+    const t = $('#toast'); put(t, text); t.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 1600);
+  }
+  function control(action) {
+    if (DEMO) { demoControl(action); toast('Simulated: ' + action); return; }
+    fetch('/api/control', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action }) })
+      .then(r => toast(r.ok ? 'Sent: ' + action : `Server said no to "${action}" (${r.status})`))
+      .catch(() => toast(`Could not send "${action}": server not reachable`));
+  }
+  document.addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+    const k = e.key.toLowerCase();
+    const action = k === 's' ? 'start' : k === 'p' ? 'pause' : k === 'r' ? 'reset' : (k === '+' || k === '=') ? 'faster' : (k === '-' || k === '_') ? 'slower' : null;
+    if (action) { e.preventDefault(); control(action); }
+  });
+
+  /* =====================================================================
+     ?demo=1 only: a scripted stream of contract events, fed through handleEvent.
+     Nothing below runs unless the page was opened with ?demo=1.
+     ===================================================================== */
+  let demoControl = () => {};
+  function startDemo() {
+    if (!DEMO) return;
+    const SEED = { start: { lat: 37.8199, lng: -122.4783 }, stops: [
+      { id: 1,  kid: 'Theo',  address: 'Chestnut St, Marina',       lat: 37.8003, lng: -122.4380, packed: 'Wooden train set' },
+      { id: 2,  kid: 'Ava',   address: 'Columbus Ave, North Beach', lat: 37.8005, lng: -122.4102, packed: 'Art easel' },
+      { id: 3,  kid: 'Noah',  address: 'California St, Nob Hill',   lat: 37.7930, lng: -122.4161, packed: 'Soccer ball' },
+      { id: 4,  kid: 'Priya', address: 'Folsom St, SoMa',           lat: 37.7785, lng: -122.4056, packed: 'Telescope' },
+      { id: 5,  kid: 'Leo',   address: '18th St, Potrero Hill',     lat: 37.7605, lng: -122.4009, packed: 'Dinosaur puzzle' },
+      { id: 6,  kid: 'Zoe',   address: 'Valencia St, Mission',      lat: 37.7599, lng: -122.4214, packed: 'Ice skates' },
+      { id: 7,  kid: 'Mila',  address: '24th St, Noe Valley',       lat: 37.7513, lng: -122.4337, packed: 'Teddy bear' },
+      { id: 8,  kid: 'Sam',   address: 'Castro St, Castro',         lat: 37.7609, lng: -122.4350, packed: 'Chemistry kit' },
+      { id: 9,  kid: 'Hana',  address: 'Haight St, Haight-Ashbury', lat: 37.7692, lng: -122.4481, packed: 'Ukulele' },
+      { id: 10, kid: 'Oscar', address: 'Irving St, Outer Sunset',   lat: 37.7636, lng: -122.4776, packed: 'Remote-control car' },
+    ] };
+    const MODE = ['test', 'replay'].includes(new URLSearchParams(location.search).get('mode')) ? new URLSearchParams(location.search).get('mode') : 'live';
+    const MPK = 1.5, DWELL = 3, PDWELL = 2;
+    const km = (a, b) => {
+      const r = Math.PI / 180, h1 = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lng - a.lng) * r / 2) ** 2;
+      return 6371 * 2 * Math.asin(Math.sqrt(h1));
+    };
+    const tm = (a, b) => km(a, b) * MPK;
+    const fin = s => s.status === 'delivered' || s.status === 'done';
+    const r1 = v => Math.round(v * 10) / 10;
+    let sim, script, T, nextPickupId, timer = 0;
+
+    const emit = (type, f) => handleEvent(Object.assign({ type, ts: Date.now() / 1000 }, f || {}));
+    const run = (runId, kidId) => (type, f) => emit(type, Object.assign({ run_id: runId, kid_id: kidId }, f || {}));
+    const kid = id => sim.stops.find(s => s.kind === 'kid' && s.id === id);
+    function etas() {
+      let pos = sim.sleigh, t = sim.clock;
+      for (const s of sim.stops) { if (fin(s)) continue; t += tm(pos, s); s.eta = r1(t); t += s.kind === 'pickup' ? PDWELL : DWELL; pos = s; }
+      const nx = sim.stops.find(s => !fin(s));
+      sim.sleigh.next_stop_id = nx ? nx.id : null;
+    }
+    function plan(kidId, lat, lng) {
+      const k = kid(kidId);
+      if (!k || fin(k)) return { ok: false, reason: 'Santa already delivered to this kid' };
+      const store = { lat, lng }, pts = [sim.sleigh];
+      for (const s of sim.stops) { if (fin(s)) continue; pts.push(s); if (s === k) break; }
+      let best = null;
+      for (let i = 0; i + 1 < pts.length; i++) {
+        const added = tm(pts[i], store) + tm(store, pts[i + 1]) - tm(pts[i], pts[i + 1]) + PDWELL;
+        if (!best || added < best[0]) best = [added, pts[i + 1].id];
+      }
+      return { ok: true, added_min: r1(best[0]), insert_before_stop_id: best[1] };
+    }
+    const sendState = () => { etas(); emit('state', JSON.parse(JSON.stringify(sim))); };
+    function fresh() {
+      sim = { clock: 0, running: false, speed: 0.9, mode: MODE, sleigh: { lat: SEED.start.lat, lng: SEED.start.lng, next_stop_id: 1 },
+              stops: SEED.stops.map(s => Object.assign({ kind: 'kid', was_packed: null, wanted: s.packed, status: 'planned', eta: 0, note: '' }, s)),
+              keys: { locked: true, holders: [] }, runs: [], secrets_seen_by_model: 0 };
+      sim.dwell = 0; sim.over = false;
+      T = 0; nextPickupId = 101; script = [];
+      buildScript();
+      script.sort((a, b) => a.t - b.t);
+    }
+    const at = (t, fn) => script.push({ t, fn });
+    const hold = (id, on) => { sim.keys.holders = sim.keys.holders.filter(x => x !== id); if (on) sim.keys.holders.push(id); emit('keys_held', { run_id: id, held: on }); };
+    const setRun = (id, status) => { const r = sim.runs.find(x => x.run_id === id); if (r) r.status = status; };
+    const res = (store, address, product, price, stock, area, evidence) => ({ store, address, product, price, url: 'https://example.com/' + encodeURIComponent(store.toLowerCase().replace(/[^a-z]+/g, '-')), stock, evidence: evidence || '', area });
+    const checked = (r, lat, lng, kidId) => Object.assign({}, r, { ok: true, reason: '', lat, lng, stock_rank: ['pickup_today', 'in_stock', 'listed', 'unknown'].indexOf(r.stock) }, plan(kidId, lat, lng));
+    function change(kidId, wanted, batch) {
+      const k = kid(kidId); k.wanted = wanted; k.status = 'changed';
+      emit('change_detected', { kid_id: kidId, kid: k.kid, packed: k.packed, wanted, batch_id: batch });
+    }
+    function startRun(id, batch, kidId, mode) {
+      const k = kid(kidId);
+      sim.runs.push({ run_id: id, batch_id: batch, kid_id: kidId, kid: k.kid, wanted: k.wanted, mode, status: 'running' });
+      emit('run_started', { run_id: id, batch_id: batch, kid_id: kidId, kid: k.kid, packed: k.packed, wanted: k.wanted, mode });
+    }
+    function applyPick(id, kidId, c, mode) {
+      const k = kid(kidId), p = plan(kidId, c.lat, c.lng);
+      if (!p.ok) {
+        emit('route_update_refused', { run_id: id, kid_id: kidId, reason: p.reason });
+        k.status = fin(k) ? k.status : 'unresolved'; setRun(id, 'no_store');
+        emit('run_finished', { run_id: id, kid_id: kidId, outcome: 'no_store', mode });
+        return;
+      }
+      const stop = { id: nextPickupId++, kind: 'pickup', for_kid_id: kidId, for_kid: k.kid, store: c.store, address: c.address, lat: c.lat, lng: c.lng,
+                     product: c.product, price: c.price, url: c.url, status: 'pending', eta: 0 };
+      sim.stops.splice(sim.stops.findIndex(s => s.id === p.insert_before_stop_id), 0, stop);
+      k.was_packed = k.packed; k.packed = c.product; k.status = 'resolved';
+      etas();
+      emit('route_updated', { run_id: id, kid_id: kidId, kid: k.kid, new_stop_id: stop.id, store: c.store, address: c.address, product: c.product, price: c.price, url: c.url,
+                              insert_before_stop_id: p.insert_before_stop_id, added_min: p.added_min, reason: c.reason });
+      setRun(id, 'resolved');
+      emit('run_finished', { run_id: id, kid_id: kidId, outcome: 'resolved', mode });
+    }
+
+    function buildScript() {
+      const B = 'b1', A = AREAS;
+      at(0.5, () => { sim.running = true; });
+      at(3.0, () => {
+        change(7, 'Barbie doll', B); change(8, 'Giant stuffed giraffe', B); change(9, 'Robot dog', B);
+        emit('batch_started', { batch_id: B, kid_ids: [7, 8, 9] });
+        emit('auth_requested', { batch_id: B, message: 'Unlock the keys for 3 changes.' });
+      });
+      const U = 7.5;                                                   // the fingerprint lands
+      at(U, () => {
+        sim.keys.locked = false;
+        emit('auth_ok', { batch_id: B, keys: MODE === 'live' ? ['XAI_API_KEY'] : [], simulated: MODE !== 'live' });
+        startRun('r1', B, 7, MODE); startRun('r2', B, 8, MODE); startRun('r3', B, 9, MODE);
+        if (MODE === 'live') { hold('r1', true); hold('r2', true); hold('r3', true); }
+      });
+
+      /* ---- r1, Mila: the full path with a dropped result, a confirm and a retry ---- */
+      {
+        const e = run('r1', 7), t = U;
+        const q = 'Barbie doll in stock today, San Francisco toy store';
+        const nPlay = res('Northside Play Depot', '2040 Chestnut St, San Francisco, CA 94123', 'Barbie Fashionistas Doll #215', '$11.99', 'in_stock', A[0], 'In stock at Chestnut St');
+        const pip = res('Pip & Pocket', '1512 Polk St, San Francisco, CA 94109', 'Barbie: The Movie picture book', '$8.99', 'listed', A[0]);
+        const tinker = res('Tinker & Tock Toys, Union Square', '789 Mission St, San Francisco, CA 94103-3132', 'Barbie Signature 11.5" Collectible Doll for the 80th Anniversary, Glittery Red Tulle Gown with Blonde Hair/Blue Eyes', '$19.99', 'listed', A[1], 'Listed online');
+        const lantern = res('Lantern Row Toys', '865 Market St Suite 100, San Francisco, CA 94103', 'Barbie Signature Holiday Doll', '$44.99', 'in_stock', A[1]);
+        const bright = res('Brightwater Games', '301 Serramonte Blvd, Daly City, CA 94015', 'Barbie Color Reveal Doll', '$24.99', 'in_stock', A[1]);
+        const marlowe = res("Marlowe's Hobby Barn", '3251 20th Ave, San Francisco, CA 94132', 'Barbie Careers Doll', '$14.99', 'in_stock', A[2]);
+        at(t + 0.4, () => e('log', { text: 'Lead elf reads the wish: Barbie doll, for Mila.' }));
+        at(t + 1.3, () => e('lead_plan', { query: q, must_words: ['barbie', 'doll'], avoid_words: ['book', 'costume', 'dvd'], note: 'A Barbie fashion doll, not Barbie books or clothes.' }));
+        at(t + 1.5, () => A.forEach(a => e('search_started', { area: a, round: 1, kind: 'search', query: `${q} (${a})` })));
+        at(t + 4.0, () => e('search_result', { area: A[0], round: 1, kind: 'search', found: [nPlay, pip] }));
+        at(t + 5.3, () => e('search_result', { area: A[1], round: 1, kind: 'search', found: [tinker, lantern, bright] }));
+        at(t + 6.4, () => e('search_result', { area: A[2], round: 1, kind: 'search', found: [] }));
+        at(t + 6.9, () => e('checks_done', { round: 1,
+          passed: [checked(lantern, 37.7836, -122.4070, 7), checked(nPlay, 37.8006, -122.4365, 7), checked(tinker, 37.7846, -122.4038, 7)],
+          dropped: [{ store: pip.store, product: pip.product, reason: 'looks like the wrong kind of product (book)' },
+                    { store: bright.store, product: bright.product, reason: 'address is not in San Francisco' }] }));
+        const f1 = 'Go back to Tinker & Tock Toys. Open its own page for the Barbie Signature doll and confirm the product, the price and whether pickup or stock is stated.';
+        const f2 = 'Nothing came back. Try toy shops in the Sunset and around Stonestown.';
+        at(t + 8.4, () => { e('followup_sent', { area: A[1], kind: 'confirm', text: f1 }); e('search_started', { area: A[1], round: 2, kind: 'confirm', query: f1 }); });
+        at(t + 8.6, () => { e('followup_sent', { area: A[2], kind: 'retry', text: f2 }); e('search_started', { area: A[2], round: 2, kind: 'retry', query: f2 }); });
+        const tinker2 = Object.assign({}, tinker, { stock: 'pickup_today', evidence: 'Pick up today at Mission St' });
+        at(t + 11.2, () => e('search_result', { area: A[1], round: 2, kind: 'confirm', found: [tinker2] }));
+        at(t + 12.6, () => e('search_result', { area: A[2], round: 2, kind: 'retry', found: [marlowe] }));
+        at(t + 13.1, () => e('checks_done', { round: 2,
+          passed: [checked(tinker2, 37.7846, -122.4038, 7), checked(lantern, 37.7836, -122.4070, 7), checked(nPlay, 37.8006, -122.4365, 7)],
+          dropped: [{ store: marlowe.store, product: marlowe.product, reason: 'adds 31 minutes, more than the 25 allowed' }] }));
+        const reason = 'It is the only store that confirms pickup today, and it adds the fewest minutes.';
+        at(t + 14.8, () => {
+          const c = Object.assign(checked(tinker2, 37.7846, -122.4038, 7), { reason });
+          e('pick', c);
+          e('secrets_check', { seen_by_model: 0 });
+          e('run_done', { outcome: 'pick' });
+          if (MODE === 'live') hold('r1', false);
+          applyPick('r1', 7, c, MODE);
+        });
+      }
+
+      /* ---- r2, Sam: nothing passes, ends no_store ---- */
+      {
+        const e = run('r2', 8), t = U + 0.3;
+        const q = 'giant stuffed giraffe plush, San Francisco';
+        const uni = res('Pip & Pocket', '1512 Polk St, San Francisco, CA 94109', 'Jumbo plush unicorn, 36 inch', '$39.00', 'in_stock', A[0]);
+        const wind = res('The Wind-Up Shop', '50 Fremont St Floor 99, San Francisco, CA 94105', 'Giant Giraffe Plush, 48 inch', '$89.00', 'listed', A[1]);
+        at(t + 1.9, () => e('lead_plan', { query: q, must_words: ['giraffe'], avoid_words: ['keychain'], note: 'A large plush giraffe.' }));
+        at(t + 2.1, () => A.forEach(a => e('search_started', { area: a, round: 1, kind: 'search', query: `${q} (${a})` })));
+        at(t + 5.0, () => e('search_result', { area: A[0], round: 1, kind: 'search', found: [uni] }));
+        at(t + 6.2, () => e('search_result', { area: A[1], round: 1, kind: 'search', found: [] }));
+        at(t + 8.0, () => e('search_result', { area: A[2], round: 1, kind: 'search', found: [], error: 'the search took too long' }));
+        at(t + 8.4, () => e('checks_done', { round: 1, passed: [], dropped: [{ store: uni.store, product: uni.product, reason: 'product name does not mention giraffe' }] }));
+        const f1 = 'Try the department stores around Union Square for a large plush giraffe.';
+        const f2 = 'The search took too long. Try once more around West Portal and the Sunset.';
+        at(t + 9.9, () => { e('followup_sent', { area: A[1], kind: 'retry', text: f1 }); e('search_started', { area: A[1], round: 2, kind: 'retry', query: f1 }); });
+        at(t + 10.1, () => { e('followup_sent', { area: A[2], kind: 'retry', text: f2 }); e('search_started', { area: A[2], round: 2, kind: 'retry', query: f2 }); });
+        at(t + 13.4, () => e('search_result', { area: A[1], round: 2, kind: 'retry', found: [wind] }));
+        at(t + 14.6, () => e('search_result', { area: A[2], round: 2, kind: 'retry', found: [] }));
+        at(t + 15.0, () => e('checks_done', { round: 2, passed: [], dropped: [{ store: wind.store, product: wind.product, reason: 'address not found on the map' }] }));
+        at(t + 16.4, () => {
+          const why = 'No store in San Francisco had a giant stuffed giraffe that passed the checks.';
+          e('no_store', { reason: why });
+          e('secrets_check', { seen_by_model: 0 });
+          e('run_done', { outcome: 'no_store' });
+          if (MODE === 'live') hold('r2', false);
+          const k = kid(8); k.status = 'unresolved'; k.note = why;
+          setRun('r2', 'no_store');
+          emit('run_finished', { run_id: 'r2', kid_id: 8, outcome: 'no_store', mode: MODE });
+        });
+      }
+
+      /* ---- r3, Hana: the live run fails, the server falls back to a replay (r4) ---- */
+      let t4 = U + 0.6;
+      if (MODE === 'live') {
+        const e = run('r3', 9), t = U + 0.6;
+        at(t + 0.8, () => e('log', { text: 'Lead elf reads the wish: Robot dog, for Hana.' }));
+        at(t + 2.4, () => {
+          e('error', { message: 'The search service did not answer in time.' });
+          e('run_done', { outcome: 'failed' });
+          hold('r3', false);
+          emit('fallback', { run_id: 'r3', kid_id: 9, message: 'The live search for Hana failed. Replaying a saved search for the same wish.' });
+          setRun('r3', 'failed');
+          emit('run_finished', { run_id: 'r3', kid_id: 9, outcome: 'failed', mode: 'live' });
+          startRun('r4', B, 9, 'replay');
+        });
+        t4 = t + 2.6;
+      }
+      {
+        const id = MODE === 'live' ? 'r4' : 'r3', mode = MODE === 'live' ? 'replay' : MODE;
+        const e = run(id, 9), t = t4;
+        const q = 'robot dog toy for kids, San Francisco';
+        const zoomer = res('Northside Play Depot', '2040 Chestnut St, San Francisco, CA 94123', 'Zoomer Robot Puppy', '$54.99', 'listed', A[0]);
+        const squeak = res('Tinker & Tock Toys', '789 Mission St, San Francisco, CA 94103', 'Squeaky robot dog toy for dogs', '$9.99', 'in_stock', A[1]);
+        const doge = res('Lantern Row Toys', '865 Market St Suite 100, San Francisco, CA 94103', 'Dog-E Interactive Robot Dog', '$79.99', 'in_stock', A[1]);
+        const juniper = res('Juniper Street Toy Co.', '3982 24th St, San Francisco, CA 94114', 'Robo Pup Creator 3 in 1 Walking Robot Dog 31168, 1371 Pieces', '$34.99', 'listed', A[2]);
+        at(t + 1.2, () => e('lead_plan', { query: q, must_words: ['robot', 'dog'], avoid_words: ['dog toy', 'chew', 'pet toy'], note: 'A robot toy shaped like a dog, not a toy for dogs.' }));
+        at(t + 1.4, () => A.forEach(a => e('search_started', { area: a, round: 1, kind: 'search', query: `${q} (${a})` })));
+        at(t + 3.0, () => e('search_result', { area: A[2], round: 1, kind: 'search', found: [juniper] }));
+        at(t + 3.8, () => e('search_result', { area: A[0], round: 1, kind: 'search', found: [zoomer] }));
+        at(t + 4.9, () => e('search_result', { area: A[1], round: 1, kind: 'search', found: [squeak, doge] }));
+        at(t + 5.3, () => e('checks_done', { round: 1,
+          passed: [checked(doge, 37.7836, -122.4070, 9), checked(juniper, 37.7514, -122.4318, 9), checked(zoomer, 37.8006, -122.4365, 9)],
+          dropped: [{ store: squeak.store, product: squeak.product, reason: 'looks like the wrong kind of product (dog toy)' }] }));
+        const f1 = 'Confirm that Juniper Street Toy Co. has the Robo Pup on the shelf today. It is right on the route.';
+        at(t + 6.8, () => { e('followup_sent', { area: A[2], kind: 'confirm', text: f1 }); e('search_started', { area: A[2], round: 2, kind: 'confirm', query: f1 }); });
+        const juniper2 = Object.assign({}, juniper, { evidence: 'The page shows the product, stock is not stated' });
+        at(t + 9.4, () => e('search_result', { area: A[2], round: 2, kind: 'confirm', found: [juniper2] }));
+        at(t + 9.8, () => e('checks_done', { round: 2,
+          passed: [checked(juniper2, 37.7514, -122.4318, 9), checked(doge, 37.7836, -122.4070, 9), checked(zoomer, 37.8006, -122.4365, 9)], dropped: [] }));
+        at(t + 11.4, () => {
+          const c = Object.assign(checked(juniper2, 37.7514, -122.4318, 9), { reason: 'Right on the route, so it adds the least time. The page lists it but does not state stock.' });
+          e('pick', c);
+          e('secrets_check', { seen_by_model: 0 });
+          e('run_done', { outcome: 'pick' });
+          applyPick(id, 9, c, mode);
+        });
+      }
+      at(U + 5.0, () => emit('change_ignored', { kid_id: 7, kid: 'Mila', wanted: 'Skateboard', reason: 'a run is already working on Mila' }));
+      at(U + 18.5, () => { sim.keys.locked = true; sim.keys.holders = []; emit('batch_finished', { batch_id: B }); });
+
+      /* ---- a second, single change later: no follow-up needed, and the route update is refused ---- */
+      {
+        const B2 = 'b2', t = 34, e = run('r5', 10);
+        const q = 'kids drone, San Francisco';
+        const d1 = res('Lantern Row Toys', '865 Market St Suite 100, San Francisco, CA 94103', 'Mini Drone for Kids', '$29.99', 'in_stock', A[1]);
+        const d2 = res("Marlowe's Hobby Barn", '3251 20th Ave, San Francisco, CA 94132', 'Sky Rider Drone', '$39.99', 'pickup_today', A[2]);
+        at(t - 1.5, () => emit('error', { message: 'The kids list was being written, reading it again.' }));
+        at(t, () => { change(10, 'Drone', B2); emit('batch_started', { batch_id: B2, kid_ids: [10] }); emit('auth_requested', { batch_id: B2, message: 'Unlock the keys for 1 change.' }); });
+        at(t + 3, () => {
+          sim.keys.locked = false;
+          emit('auth_ok', { batch_id: B2, keys: MODE === 'live' ? ['XAI_API_KEY'] : [], simulated: MODE !== 'live' });
+          startRun('r5', B2, 10, MODE); if (MODE === 'live') hold('r5', true);
+        });
+        at(t + 4.2, () => e('lead_plan', { query: q, must_words: ['drone'], avoid_words: [], note: 'A small drone a child can fly.' }));
+        at(t + 4.4, () => A.forEach(a => e('search_started', { area: a, round: 1, kind: 'search', query: `${q} (${a})` })));
+        at(t + 6.2, () => e('search_result', { area: A[0], round: 1, kind: 'search', found: [] }));
+        at(t + 6.9, () => e('search_result', { area: A[2], round: 1, kind: 'search', found: [d2] }));
+        at(t + 7.6, () => e('search_result', { area: A[1], round: 1, kind: 'search', found: [d1] }));
+        at(t + 8.0, () => e('checks_done', { round: 1, passed: [checked(d2, 37.7285, -122.4755, 10), checked(d1, 37.7836, -122.4070, 10)], dropped: [] }));
+        at(t + 9.6, () => {
+          e('pick', Object.assign(checked(d2, 37.7285, -122.4755, 10), { reason: 'Pickup today, close to the last stop.' }));
+          e('secrets_check', { seen_by_model: 0 });
+          e('run_done', { outcome: 'pick' });
+          if (MODE === 'live') hold('r5', false);
+          const why = 'the route changed since the check: this pickup now adds 27 minutes, more than the 25 allowed';
+          emit('route_update_refused', { run_id: 'r5', kid_id: 10, reason: why });
+          const k = kid(10); k.status = 'unresolved'; k.note = why;
+          setRun('r5', 'no_store');
+          emit('run_finished', { run_id: 'r5', kid_id: 10, outcome: 'no_store', mode: MODE });
+          sim.keys.locked = true; sim.keys.holders = [];
+          emit('batch_finished', { batch_id: B2 });
+        });
+      }
+    }
+
+    function fly(dtMin) {
+      sim.clock += dtMin;
+      let left = dtMin;
+      while (left > 1e-9) {
+        const nx = sim.stops.find(s => !fin(s));
+        if (!nx) {
+          if (!sim.over) {
+            sim.over = true; sim.running = false;
+            const kids = sim.stops.filter(s => s.kind === 'kid');
+            emit('night_over', { right_toys: kids.filter(s => s.right).length, total: kids.length });
+          }
+          return;
+        }
+        if (sim.dwell > 0) {
+          const d = Math.min(left, sim.dwell); sim.dwell -= d; left -= d;
+          if (sim.dwell <= 1e-9) {
+            sim.dwell = 0;
+            if (nx.kind === 'pickup') { nx.status = 'done'; emit('pickup_done', { stop_id: nx.id, for_kid: nx.for_kid, product: nx.product, store: nx.store }); }
+            else {
+              nx.right = nx.was_packed != null || nx.packed.toLowerCase() === nx.wanted.toLowerCase();
+              nx.status = 'delivered';
+              emit('delivered', { stop_id: nx.id, kid: nx.kid, gift: nx.packed, right_toy: nx.right });
+            }
+          }
+          continue;
+        }
+        const dist = km(sim.sleigh, nx), step = left / MPK;
+        if (step >= dist) { left -= dist * MPK; sim.sleigh.lat = nx.lat; sim.sleigh.lng = nx.lng; sim.dwell = nx.kind === 'pickup' ? PDWELL : DWELL; }
+        else { const f = step / dist; sim.sleigh.lat += (nx.lat - sim.sleigh.lat) * f; sim.sleigh.lng += (nx.lng - sim.sleigh.lng) * f; left = 0; }
+      }
+    }
+    let last = 0, sinceState = 0;
+    function tick() {
+      const now = performance.now(), dt = Math.min(1, (now - last) / 1000); last = now;
+      T += dt;
+      while (script.length && script[0].t <= T) { const item = script.shift(); try { item.fn(); } catch (err) { console.error('demo script', err); } }
+      if (sim.running) fly(dt * sim.speed);
+      sinceState += dt;
+      if (sinceState >= 0.5) { sinceState = 0; sendState(); }
+    }
+    demoControl = action => {
+      if (action === 'start') sim.running = !sim.over;
+      else if (action === 'pause') sim.running = false;
+      else if (action === 'faster') sim.speed = Math.min(6, sim.speed * 1.5);
+      else if (action === 'slower') sim.speed = Math.max(0.05, sim.speed / 1.5);
+      else if (action === 'reset') { fresh(); emit('reset'); }
+      sendState();
+    };
+    fresh();
+    sendState();
+    last = performance.now();
+    clearInterval(timer);
+    timer = setInterval(tick, 100);
+  }
+
+  /* =====================================================================
+     Go
+     ===================================================================== */
+  buildScene();
+  buildGauges();
+  resetModel();
+  setInterval(() => { if (M.rows.some(r => !r.outcome)) schedule(); }, 1000);     // keeps the elapsed seconds ticking
+  schedule();
+  if (DEMO) startDemo(); else connect();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,160 @@
+{
+ "rounds": {
+  "1": [
+   {
+    "area": "North",
+    "kind": "search",
+    "query": "plush dog stuffed animal for kids",
+    "found": [
+     {
+      "store": "Target San Francisco Central",
+      "address": "789 Mission St, San Francisco, CA 94103",
+      "product": "Target 10'' Bullseye Plush Dog (Target Exclusive)",
+      "price": "$9.99",
+      "url": "https://www.target.com/p/target-10-39-39-bullseye-plush-dog-target-exclusive/-/A-88870874",
+      "stock": "listed",
+      "evidence": "Target.com lists Target 10'' Bullseye Plush Dog (Target Exclusive) at $9.99.",
+      "area": "North"
+     },
+     {
+      "store": "Macy's Union Square",
+      "address": "170 O'Farrell St, San Francisco, CA 94102",
+      "product": "10\" Labrador Puppy Dog Toy",
+      "price": "",
+      "url": "https://www.macys.com/shop/product/geoffreys-toy-box-10-labrador-puppy-dog-toy-created-for-macys?ID=14704402",
+      "stock": "listed",
+      "evidence": "Macy's page lists 10\" Labrador Puppy Dog Toy; no price shown.",
+      "area": "North"
+     }
+    ],
+    "error": ""
+   },
+   {
+    "area": "Middle",
+    "kind": "search",
+    "query": "plush dog stuffed animal for kids",
+    "found": [],
+    "error": ""
+   },
+   {
+    "area": "West and south",
+    "kind": "search",
+    "query": "plush dog stuffed animal for kids",
+    "found": [],
+    "error": ""
+   }
+  ],
+  "2": [
+   {
+    "area": "North",
+    "kind": "confirm",
+    "query": "Target 10'' Bullseye Plush Dog (Target Exclusive)",
+    "found": [
+     {
+      "store": "Target San Francisco Central",
+      "address": "789 Mission St, San Francisco, CA 94103",
+      "product": "Target 10'' Bullseye Plush Dog (Target Exclusive)",
+      "price": "$9.99",
+      "url": "https://www.target.com/p/target-10-39-39-bullseye-plush-dog-target-exclusive/-/A-88870874",
+      "stock": "listed",
+      "evidence": "Target product page lists Target 10'' Bullseye Plush Dog (Target Exclusive) at $9.99; no stock or pickup status shown for San Francisco Central (789 Mission St).",
+      "area": "North"
+     }
+    ],
+    "error": "",
+    "store_key": "target san francisco central|789 mission st san francisco ca 94103",
+    "sells_it": "yes"
+   },
+   {
+    "area": "Middle",
+    "kind": "retry",
+    "query": "stuffed puppy toy Target Walmart",
+    "found": [
+     {
+      "store": "Target",
+      "address": "789 Mission St, San Francisco, CA 94103",
+      "product": "Target 10'' Bullseye Plush Dog (Target Exclusive)",
+      "price": "$9.99",
+      "url": "https://www.target.com/p/target-10-39-39-bullseye-plush-dog-target-exclusive/-/A-88870874",
+      "stock": "listed",
+      "evidence": "Target lists Target 10'' Bullseye Plush Dog (Target Exclusive) at $9.99.",
+      "area": "Middle"
+     },
+     {
+      "store": "Walgreens",
+      "address": "1333 Castro St, San Francisco, CA 94114",
+      "product": "Playright Pet Puppy",
+      "price": "$12.99",
+      "url": "https://www.walgreens.com/store/c/playright-pet-puppy/ID=300449446-product",
+      "stock": "listed",
+      "evidence": "Playright Pet Puppy, $12.99 when ordered online; check store availability.",
+      "area": "Middle"
+     }
+    ],
+    "error": ""
+   },
+   {
+    "area": "West and south",
+    "kind": "retry",
+    "query": "plush puppy toy department store",
+    "found": [],
+    "error": "timed out"
+   }
+  ]
+ },
+ "followups": [
+  {
+   "area": "North",
+   "kind": "confirm",
+   "text": "Go to Target San Francisco Central's own page for the Target 10'' Bullseye Plush Dog (Target Exclusive) and confirm the product, the $9.99 price, and whether pickup or stock is stated.",
+   "query": "Target 10'' Bullseye Plush Dog (Target Exclusive)",
+   "store_key": "target san francisco central|789 mission st san francisco ca 94103"
+  },
+  {
+   "area": "Middle",
+   "kind": "retry",
+   "text": "Nothing passed there because you found no stores. Try a different search aimed at big chains and a more common toy-dog name.",
+   "query": "stuffed puppy toy Target Walmart"
+  },
+  {
+   "area": "West and south",
+   "kind": "retry",
+   "text": "Nothing passed there because you found no stores. Try other store types and a simpler product name.",
+   "query": "plush puppy toy department store"
+  }
+ ],
+ "plan": {
+  "query": "plush dog stuffed animal for kids",
+  "must_words": [
+   "dog",
+   "plush"
+  ],
+  "avoid_words": [
+   "chew",
+   "leash",
+   "pet toy",
+   "dog food",
+   "collar"
+  ],
+  "note": "A stuffed toy dog for a child, not a real pet product."
+ },
+ "wish": "toy dog",
+ "slug": "toy-dog",
+ "saved_at": 1797119476.78192,
+ "saved_at_text": "2026-12-12 15:51:16",
+ "model": "grok-4.7",
+ "pick_store": "Walgreens",
+ "pick_address": "1333 Castro St, San Francisco, CA 94114",
+ "pick_product": "Playright Pet Puppy",
+ "pick_reason": "Playright Pet Puppy is an ordinary priced toy dog a child would expect, with the same listed stock and the shortest added route time.",
+ "geocodes": {
+  "789 mission st, san francisco, ca 94103": {
+   "lat": 37.7846295,
+   "lng": -122.403758
+  },
+  "1333 castro st, san francisco, ca 94114": {
+   "lat": 37.750853,
+   "lng": -122.4336864
+  }
+ }
+}

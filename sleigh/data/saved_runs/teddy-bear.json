@@ -1,0 +1,186 @@
+{
+ "rounds": {
+  "1": [
+   {
+    "area": "North",
+    "kind": "search",
+    "query": "teddy bear plush stuffed animal",
+    "found": [
+     {
+      "store": "Build-A-Bear Workshop Pier 39",
+      "address": "2 Beach St Pier 39, San Francisco, CA 94133",
+      "product": "St. Louis Cardinals™ Teddy Bear",
+      "price": "$34.00",
+      "url": "https://www.buildabear.com/st.-louis-cardinals-teddy-bear/023352.html",
+      "stock": "listed",
+      "evidence": "Product page lists St. Louis Cardinals™ Teddy Bear at $34.00; store is Pier 39.",
+      "area": "North"
+     },
+     {
+      "store": "Target San Francisco Central",
+      "address": "789 Mission St, San Francisco, CA 94103",
+      "product": "Bearington Bearington Collection Lil' Honey Brown Plush Stuffed Animal Teddy Bear, 12\", For Ages 3-14",
+      "price": "$20.99",
+      "url": "https://www.target.com/s/classic+teddy+bear",
+      "stock": "listed",
+      "evidence": "Target lists this Teddy Bear at $20.99; store page lists 789 Mission St.",
+      "area": "North"
+     },
+     {
+      "store": "Macy's Union Square",
+      "address": "170 O'Farrell St, San Francisco, CA 94102",
+      "product": "Gund® Fuzzy Teddy Bear, Premium Stuffed Animal",
+      "price": "",
+      "url": "https://www.macys.com/shop/product/gund-fuzzy-teddy-bear-premium-stuffed-animal?ID=16701194",
+      "stock": "unknown",
+      "evidence": "Macy's page lists Fuzzy Teddy Bear; item is unavailable. Store has Kids & Toys.",
+      "area": "North"
+     }
+    ],
+    "error": ""
+   },
+   {
+    "area": "Middle",
+    "kind": "search",
+    "query": "teddy bear plush stuffed animal",
+    "found": [
+     {
+      "store": "Local Take",
+      "address": "4122 18th St, San Francisco, CA 94114",
+      "product": "California Bear plush toy",
+      "price": "$24.00",
+      "url": "https://www.localtakesf.com/products/california-bear-plush",
+      "stock": "pickup_today",
+      "evidence": "Pickup available at Castro. Usually ready in 2 hours. $24.00.",
+      "area": "Middle"
+     }
+    ],
+    "error": ""
+   },
+   {
+    "area": "West and south",
+    "kind": "search",
+    "query": "teddy bear plush stuffed animal",
+    "found": [
+     {
+      "store": "Target",
+      "address": "285 Winston Dr, San Francisco, CA 94132",
+      "product": "GUND Jumbo Philbin Teddy Bear, Large Teddy Bear, Stuffed Animal for Ages 1 and Up, Plush Toy, Chocolate Brown, 29\"",
+      "price": "$169.99",
+      "url": "https://www.target.com/p/gund-jumbo-philbin-teddy-bear-stuffed-animal-plush-chocolate-brown-29/-/A-92425786",
+      "stock": "listed",
+      "evidence": "Target.com lists this GUND Jumbo Philbin Teddy Bear at $169.99; no Stonestown stock shown.",
+      "area": "West and south"
+     },
+     {
+      "store": "Walgreens",
+      "address": "2050 Irving St, San Francisco, CA 94122",
+      "product": "Gund, Inc. Teddy Bear Plush Stuffed Animal Chocolate Brown 13 Inch, 1.0 ea",
+      "price": "$16.99",
+      "url": "https://www.walgreens.com/store/c/gund,-inc.-teddy-bear-plush-stuffed-animal-chocolate-brown-13-inch/ID=300417004-product",
+      "stock": "listed",
+      "evidence": "Walgreens.com lists it at $16.99 when ordered online; no Irving St stock stated.",
+      "area": "West and south"
+     },
+     {
+      "store": "TANTRUM",
+      "address": "248 Clement Street, San Francisco, CA 94118",
+      "product": "Walter The Mini Bear in Giftbox",
+      "price": "",
+      "url": "https://shoptantrum.com/collections/vendors?q=bon+ton+toys",
+      "stock": "listed",
+      "evidence": "TANTRUM site lists Walter The Mini Bear in Giftbox; no price or shelf stock shown.",
+      "area": "West and south"
+     }
+    ],
+    "error": ""
+   }
+  ],
+  "2": [
+   {
+    "area": "Middle",
+    "kind": "confirm",
+    "query": "California Bear plush toy",
+    "found": [
+     {
+      "store": "Local Take",
+      "address": "4122 18th St, San Francisco, CA 94114",
+      "product": "California Bear plush toy",
+      "price": "$24.00",
+      "url": "https://www.localtakesf.com/products/california-bear-plush",
+      "stock": "pickup_today",
+      "evidence": "California Bear plush toy $24.00; Pickup available at Castro; Usually ready in 2 hours",
+      "area": "Middle"
+     }
+    ],
+    "error": "",
+    "store_key": "local take|4122 18th st san francisco ca 94114",
+    "sells_it": "yes"
+   }
+  ]
+ },
+ "followups": [
+  {
+   "area": "Middle",
+   "kind": "confirm",
+   "text": "Go to Local Take's own page for the California Bear plush toy and confirm the product, the $24.00 price, and that pickup today is stated.",
+   "query": "California Bear plush toy",
+   "store_key": "local take|4122 18th st san francisco ca 94114"
+  }
+ ],
+ "plan": {
+  "query": "teddy bear plush stuffed animal",
+  "must_words": [
+   "teddy",
+   "bear"
+  ],
+  "avoid_words": [
+   "dog",
+   "puppy",
+   "costume",
+   "onesie",
+   "candy",
+   "gummy"
+  ],
+  "note": "A classic children's plush teddy bear toy, not clothing, candy, or pet products."
+ },
+ "wish": "Teddy bear",
+ "slug": "teddy-bear",
+ "saved_at": 1797118412.3478642,
+ "saved_at_text": "2026-12-12 15:33:32",
+ "model": "grok-4.7",
+ "pick_store": "Target San Francisco Central",
+ "pick_address": "789 Mission St, San Francisco, CA 94103",
+ "pick_product": "Bearington Bearington Collection Lil' Honey Brown Plush Stuffed Animal Teddy Bear, 12\", For Ages 3-14",
+ "pick_reason": "It is an explicit teddy bear plush, listed at the Mission Street Target, and adds the fewest minutes among the teddy-bear matches.",
+ "geocodes": {
+  "2 beach st pier 39, san francisco, ca 94133": {
+   "lat": 37.808152839584,
+   "lng": -122.409299811545
+  },
+  "789 mission st, san francisco, ca 94103": {
+   "lat": 37.7846295,
+   "lng": -122.403758
+  },
+  "170 o'farrell st, san francisco, ca 94102": {
+   "lat": 37.7873246,
+   "lng": -122.4075665
+  },
+  "4122 18th st, san francisco, ca 94114": {
+   "lat": 37.7609999,
+   "lng": -122.4356608
+  },
+  "285 winston dr, san francisco, ca 94132": {
+   "lat": 37.7265142,
+   "lng": -122.4774988
+  },
+  "2050 irving st, san francisco, ca 94122": {
+   "lat": 37.7636358,
+   "lng": -122.4800039
+  },
+  "248 clement street, san francisco, ca 94118": {
+   "lat": 37.7832001,
+   "lng": -122.4620263
+  }
+ }
+}

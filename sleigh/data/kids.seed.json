@@ -1,0 +1,15 @@
+{
+  "start": {"name": "Golden Gate", "lat": 37.8199, "lng": -122.4783},
+  "stops": [
+    {"id": 1,  "kid": "Theo",  "address": "Chestnut St, Marina",          "lat": 37.8003, "lng": -122.4380, "packed": "Wooden train set",   "wanted": "Wooden train set"},
+    {"id": 2,  "kid": "Ava",   "address": "Columbus Ave, North Beach",    "lat": 37.8005, "lng": -122.4102, "packed": "Art easel",          "wanted": "Art easel"},
+    {"id": 3,  "kid": "Noah",  "address": "California St, Nob Hill",      "lat": 37.7930, "lng": -122.4161, "packed": "Soccer ball",        "wanted": "Soccer ball"},
+    {"id": 4,  "kid": "Priya", "address": "Folsom St, SoMa",              "lat": 37.7785, "lng": -122.4056, "packed": "Telescope",          "wanted": "Telescope"},
+    {"id": 5,  "kid": "Leo",   "address": "18th St, Potrero Hill",        "lat": 37.7605, "lng": -122.4009, "packed": "Dinosaur puzzle",    "wanted": "Dinosaur puzzle"},
+    {"id": 6,  "kid": "Zoe",   "address": "Valencia St, Mission",         "lat": 37.7599, "lng": -122.4214, "packed": "Ice skates",         "wanted": "Ice skates"},
+    {"id": 7,  "kid": "Mila",  "address": "24th St, Noe Valley",          "lat": 37.7513, "lng": -122.4337, "packed": "Teddy bear",         "wanted": "Teddy bear"},
+    {"id": 8,  "kid": "Sam",   "address": "Castro St, Castro",            "lat": 37.7609, "lng": -122.4350, "packed": "Chemistry kit",      "wanted": "Chemistry kit"},
+    {"id": 9,  "kid": "Hana",  "address": "Haight St, Haight-Ashbury",    "lat": 37.7692, "lng": -122.4481, "packed": "Ukulele",            "wanted": "Ukulele"},
+    {"id": 10, "kid": "Oscar", "address": "Irving St, Outer Sunset",      "lat": 37.7636, "lng": -122.4776, "packed": "Remote-control car", "wanted": "Remote-control car"}
+  ]
+}
