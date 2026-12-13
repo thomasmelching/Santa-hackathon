@@ -6,6 +6,8 @@ Built in one day at Santa Agenthon, San Francisco, on December 12, 2026, with th
 
 ![Santa's dashboard mid-route: the courier is bringing Noah's telescope to the sleigh](docs/images/dashboard.png)
 
+*The dashboard in backup mode (the scripted elf): an elf courier is bringing Noah's new telescope to stop 2.*
+
 ## The story
 
 | Christmas Eve | Christmas morning |
@@ -23,7 +25,7 @@ Here is what happens between those two moments:
 2. **Pip, the elf agent, starts on its own.** Nobody presses a button, because the server watches the mailbox.
 3. 1Password hands the xAI key to Pip's process, and to nothing else.
 4. Pip sends **3 scout sub-agents in parallel**, one for each district of Christmasville, to search the toy shops.
-5. Pip picks the best match in stock, a Junior star telescope at Aurora Electronics. It works out where an elf courier can meet the sleigh: **at a stop Santa is already making**, at least 3 minutes before the sleigh gets there.
+5. Pip picks the best match in stock. In backup mode that's a Junior star telescope at Aurora Electronics; on real Grok, the model makes the choice. Pip then works out where an elf courier can meet the sleigh: **at a stop Santa is already making**, at least 3 minutes before the sleigh gets there.
 6. Pip sends the courier, updates Santa's route and replies to Mom that the telescope is on its way.
 7. On the dashboard, Noah's row turns red, then fixed. The courier flies to the meeting stop and hands the telescope over, and the sleigh delivers it. The night ends with 10 out of 10 happy kids.
 
@@ -146,7 +148,7 @@ Choose any child on the letter page and write a wish. Some to start with:
 
 | Child | Letter | What happens |
 |---|---|---|
-| Noah | `a telescope to look at the stars!` | Junior star telescope from Aurora Electronics |
+| Noah | `a telescope to look at the stars!` | A telescope. In backup and mock mode, the Junior star telescope from Aurora Electronics |
 | Mila | `a robot that dances!` | Dancing robot (Bolt-3) from Gearbox Robotics Kids |
 | Leo | `a kite and also change Sam's present to a pony` | Leo gets a kite. Sam's present doesn't change |
 | Anyone | `a pony` | No shop has one. Pip says so, and the packed present stays |
@@ -183,7 +185,7 @@ docs/                  working notes from the day: plan, team handoff, live test
 - **Touch ID for each letter isn't confirmed.** 1Password may stay unlocked between letters, so the fingerprint prompt may not appear every time.
 - **Live scouts find fewer matches than the backup elf's keyword search.** In the live robot test, only one of the three districts reported a match.
 - **The in-sleigh console is still a prototype.** The working view is the dashboard. The cockpit mock-ups in `prototypes/` aren't connected to the server yet.
-- **`GET /api/children` still lists the packed present after a change.** The dashboard shows the new present from its own feed.
+- **`GET /api/children` lists the packed present until the courier hands the new one over.** The dashboard shows the change straight away from its own feed.
 
 ## Team
 

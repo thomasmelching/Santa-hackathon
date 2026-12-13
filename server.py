@@ -104,23 +104,29 @@ def scrub(ev):
     elf's output; this also redacts anything shaped like an xAI key or equal to a known secret.
     It redacts the matching text only: withholding whole events would let a letter containing
     key-shaped text freeze the dashboard, because state snapshots carry the letter's wish."""
-    secrets = [v for v in (os.environ.get(k) for k in SECRET_KEYS) if v]
-    txt = json.dumps(ev)
-    if not KEY_SHAPE.search(txt) and not any(v in txt for v in secrets):
+    secrets = sorted((v for v in (os.environ.get(k) for k in SECRET_KEYS) if v), key=len, reverse=True)
+
+    def leaks(txt):
+        return KEY_SHAPE.search(txt) or any(v in txt or json.dumps(v)[1:-1] in txt for v in secrets)
+
+    if not leaks(json.dumps(ev)):
         return ev
 
     def clean(x):
         if isinstance(x, str):
-            x = KEY_SHAPE.sub("[redacted]", x)
-            for v in secrets:
+            for v in secrets:  # exact secrets first, longest first, then anything key-shaped
                 x = x.replace(v, "[redacted]")
-            return x
+            return KEY_SHAPE.sub("[redacted]", x)
         if isinstance(x, dict):
-            return {k: clean(v) for k, v in x.items()}
-        if isinstance(x, list):
+            return {clean(k) if isinstance(k, str) else k: clean(v) for k, v in x.items()}
+        if isinstance(x, (list, tuple)):
             return [clean(v) for v in x]
         return x
-    return clean(ev)
+
+    out = clean(ev)
+    if leaks(json.dumps(out)):  # fail closed if redaction missed anything
+        return {"type": "error", "message": "event withheld: it looked like it contained a secret", "ts": time.time()}
+    return out
 
 
 async def broadcast(ev):

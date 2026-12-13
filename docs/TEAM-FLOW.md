@@ -37,7 +37,7 @@ Closing line: *"Nobody asks 'where's my present?' in Christmasville, because the
 | Intro and outro videos | ✅ In `media/` | Portrait, about 9 s and 8 s: a boy who wants a telescope |
 | In-sleigh console | 🟡 Prototypes only | `prototypes/sleigh.html`, `prototypes/sleigh-hud.html`: standalone mock-ups, not wired to the server, images not in the repo |
 | Demo script and rehearsal | 🔴 Not started | Draft is in `PLAN.md` |
-| Secret-leak check | ✅ Live feed checked: 0 matches | `op run` masks the key; the server withholds key-shaped events |
+| Secret-leak check | ✅ Live feed checked: 0 matches | `op run` masks the key; the server redacts key-shaped text |
 | Letter abuse / prompt injection | ✅ Hardened | See §6a |
 | Repo push | ✅ Unblocked | `vadim-vozmitsel` has push access to `thomasmelching/Santa-hackathon` |
 
