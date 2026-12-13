@@ -101,11 +101,26 @@ KEY_SHAPE = re.compile(r"xai-[A-Za-z0-9_-]{16,}")  # xAI keys; the server never 
 
 def scrub(ev):
     """Last line of defence before anything reaches a screen. `op run` already masks the key in the
-    elf's output; this also withholds any event that looks like an xAI key or contains a known secret."""
+    elf's output; this also redacts anything shaped like an xAI key or equal to a known secret.
+    It redacts the matching text only: withholding whole events would let a letter containing
+    key-shaped text freeze the dashboard, because state snapshots carry the letter's wish."""
+    secrets = [v for v in (os.environ.get(k) for k in SECRET_KEYS) if v]
     txt = json.dumps(ev)
-    if KEY_SHAPE.search(txt) or any(v and v in txt for v in (os.environ.get(k) for k in SECRET_KEYS)):
-        return {"type": "error", "message": "event withheld: it looked like it contained a secret", "ts": time.time()}
-    return ev
+    if not KEY_SHAPE.search(txt) and not any(v in txt for v in secrets):
+        return ev
+
+    def clean(x):
+        if isinstance(x, str):
+            x = KEY_SHAPE.sub("[redacted]", x)
+            for v in secrets:
+                x = x.replace(v, "[redacted]")
+            return x
+        if isinstance(x, dict):
+            return {k: clean(v) for k, v in x.items()}
+        if isinstance(x, list):
+            return [clean(v) for v in x]
+        return x
+    return clean(ev)
 
 
 async def broadcast(ev):
