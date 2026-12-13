@@ -1,5 +1,9 @@
 # The Elf Dispatch — locked plan (Dec 12, 2026)
 
+> **Working notes from the hackathon day, kept for history.** The [README](../README.md) is the current overview.
+> Since this was written: the demo hero is now **Noah** (packed a soccer ball), who wants a **telescope**, to match the videos in `media/`.
+> Mila's robot still works as a second example.
+
 **One sentence:** When a child changes their Christmas wish mid-route, the Elf Dispatch agent notices on its own, asks Santa to unlock his keys with 1Password, scouts toy shops with parallel sub-agents, and sends an elf courier to meet the sleigh at a stop it was already making, so all 10 presents still arrive on time.
 
 Mission: our own idea. It combines *Where's My Present?* (monitoring and rescue) with *Santa's Chief of Staff* (a lead agent sending out sub-agents).
@@ -47,7 +51,7 @@ letter.html ──POST──▶ server.py ──writes──▶ data/mailbox.jso
 | Upgrade the `op` CLI to 2.41 or later, create the `santa-elf` Environment, add `XAI_API_KEY` | | |
 | Agent loop, prompts and tools (`elf/`) | | started |
 | Server, watcher, SSE (`server.py`) | | started |
-| Dashboard UI (`web/`) | | started |
+| Dashboard UI (`web/`) | Codex | Scripted run verified at 10/10 |
 | Intro and outro videos (Christmas Eve, Christmas morning) | | |
 | Check that no secret reaches the model or the logs | | |
 | Demo script and rehearsal (3 minutes) | | |

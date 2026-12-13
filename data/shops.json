@@ -17,10 +17,12 @@
         {"item": "Drone", "tags": ["drone", "flying"], "qty": 1, "price": 80}]},
       {"id": "s4", "name": "Seashell Sundries", "x": 78, "y": 90, "stock": [
         {"item": "Toy sailboat", "tags": ["boat", "water"], "qty": 3, "price": 22},
-        {"item": "Puppy plush", "tags": ["plush", "dog", "puppy"], "qty": 2, "price": 20}]}
+        {"item": "Puppy plush", "tags": ["plush", "dog", "puppy"], "qty": 2, "price": 20},
+        {"item": "Pocket telescope", "tags": ["telescope", "pocket", "spyglass"], "qty": 2, "price": 30}]}
     ]},
     {"name": "North Hills", "shops": [
       {"id": "s5", "name": "Aurora Electronics", "x": 50, "y": 28, "stock": [
+        {"item": "Junior star telescope", "tags": ["telescope", "stars", "space", "astronomy", "moon"], "qty": 1, "price": 65},
         {"item": "Talking robot pal", "tags": ["robot", "talking", "ai"], "qty": 0, "price": 70},
         {"item": "Kids walkie-talkies", "tags": ["walkie", "radio"], "qty": 4, "price": 35},
         {"item": "Night-sky projector", "tags": ["projector", "stars"], "qty": 2, "price": 28}]},
