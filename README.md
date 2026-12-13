@@ -1,23 +1,149 @@
 # The Elf Dispatch
 
-**A child changes their Christmas wish while Santa is already in the air. An AI elf finds the new present in a town shop and sends a courier to meet the sleigh at a stop Santa was already making, so every present still arrives on time.**
+**A child changes their Christmas wish while Santa is already on his route. A network of elf agents that is always on notices by itself, searches the live web for a real San Francisco store that lists the toy, and adds that store to Santa's route as a pickup stop before the child's house.**
 
 Built in one day at Santa Agenthon, San Francisco, on December 12, 2026, with the xAI Grok API and 1Password.
 
-## Two builds in this repository
+![The dashboard after a live run: three wishes changed, three pickup stops added to Santa's route](sleigh/docs/dashboard-live.png)
 
-| Build | Where | What it shows |
+*After a live run. Three kids changed their wishes at once. Top: Santa's route with three new pickup stops at real stores. Bottom: one flowchart row per wish, showing the lead elf, the three search elves, the follow-ups and the pick.*
+
+## For judges: where to look
+
+| What | Where |
+|---|---|
+| The build in the demo video | [`sleigh/`](sleigh/README.md). It is described on this page, down to [Where things are](#where-things-are) |
+| Running it yourself with no key | [Run it](#run-it). Replay mode replays saved real searches and takes about two minutes to set up |
+| The team's first build | [The first build](#the-first-build-staged-shops-and-an-elf-courier), further down this page: staged shops, a letter page on a phone, an elf courier |
+
+## The problem
+
+Santa packs the sleigh in the morning. If a child changes their mind after that, the wrong present is under the tree, and the North Pole has no time to react. Nobody is watching the list at midnight, and Santa cannot stop to shop.
+
+## How it works
+
+1. A terminal command stands in for a mom's message. It changes the wanted toy for one kid, or for several at once, in the kids list.
+2. **A monitor notices on its own.** Nobody presses a button. The changed stops turn red and are grouped into one batch.
+3. **Santa approves once for the batch.** 1Password hands the Grok key to each agent run, and to nothing else.
+4. For each changed wish, a **lead elf** turns the wish into a store-ready search. "Toy dog" becomes "plush dog stuffed animal for kids", so the search does not bring back toys for pet dogs.
+5. **Three search elves** search the live web at the same time, one for each part of the city.
+6. **Code checks every result.** The product name must match the wish, the address must be found on a map inside San Francisco, and the store must be reachable before the kid's stop.
+7. **The lead elf sends elves back out.** The elf with the best store goes back to that store's page to confirm it. An elf whose area turned up nothing gets a reworded search.
+8. The lead elf picks one store and one exact product, and says why in a sentence.
+9. The server adds the store to the route as a pickup stop where it costs the least time, usually about two minutes, and the red stop is resolved.
+
+Several wishes are handled side by side. A batch of three takes about a minute and a half.
+
+```mermaid
+flowchart LR
+    T["Terminal command<br/>changes wishes in the kids list"] --> M["Monitor<br/>plain code, always on"]
+    M -->|"one approval per batch"| O["1Password<br/>op run"]
+    M -->|"one run per changed wish"| L["Lead elf<br/>Grok"]
+    O -.->|"Grok key, that run only"| L
+    L -->|"search"| S["3 search elves<br/>Grok with live web search"]
+    S -->|"stores found"| C["Checks in code<br/>product, address on a map, route"]
+    C -->|"checked list"| L
+    L -->|"confirm or retry"| S
+    L -->|"pick"| R["Route update<br/>pickup stop added"]
+    R --> D["Dashboard<br/>route and live flowchart"]
+```
+
+## How we used 1Password
+
+- **1Password Environments with the 1Password CLI.** Each agent run is started with `op run --environment`, so the Grok key exists only inside that run's process and is gone when the run ends.
+- **One approval for a batch.** When wishes change, the server unlocks once and then starts every run in the batch. If 1Password is locked, the agents cannot act until Santa approves.
+- **The server holds nothing.** It starts with no secrets and removes secret variables from its own environment.
+- **The model never reads the key.** The code uses the key to reach Grok. It refuses to send any prompt that contains a secret value, and it withholds any event that contains one. The dashboard shows which runs hold keys right now and a count of secrets seen by the model, which stays at 0.
+- **Nothing is stored.** There is no `.env` file and no key in the code, the logs or this repository.
+
+## How we used Grok
+
+Grok does the thinking for every agent. All calls go to `grok-4.7` through the xAI API.
+
+- **The lead elf** uses Grok three times per wish: to write the search, to write the follow-up instructions, and to pick the store and product.
+- **The three search elves** use Grok with its built-in web search to find real stores, with the address, the exact product, the price and what the page says about stock.
+- **A batch of three wishes runs twelve agents side by side.**
+- **Plain code enforces the rules** and takes over if Grok's answer is late or unusable, so a run always ends inside its time limit.
+
+In live runs the search returned Target on Mission St, Walgreens, CVS, Macy's Union Square, Build-A-Bear and Five Little Monkeys, a local toy shop.
+
+## What's real and what's simulated
+
+| Part | Status | Details |
 |---|---|---|
-| **The Elf Dispatch** | The repository root, described in this README | Staged toy shops, a letter page on a phone, and an elf courier who meets the sleigh at a stop Santa was already making |
-| **Sleigh agent** | [`sleigh/`](sleigh/README.md) | A live web search for the toy in real San Francisco stores, a pickup stop added to Santa's route, one 1Password approval for a batch of changed wishes, and a live flowchart of the agents at work. This is the build in the demo video |
+| Noticing the change | **Real** | A monitor reads the kids list twice a second and compares it with what it last saw |
+| The agents | **Real** | xAI Grok API, model `grok-4.7`. One lead elf and three search elves per wish |
+| The search | **Real** | Grok's built-in web search, run live for every wish |
+| Store addresses | **Checked** | Each address is looked up on OpenStreetMap, then the US Census geocoder, and must fall inside the city |
+| Key handling | **Real** | `op run --environment` gives the key to each run's process only |
+| One approval per batch | Likely, not confirmed | The server unlocks once, then starts all runs. In live tests the unlock took 7 to 16 s and the runs then started together. We did not count the prompts on screen |
+| Stock | Not confirmed | Store pages rarely state shelf stock. Most results are "listed", meaning the page shows the product. The dashboard says so |
+| Santa's route and clock | Simulated | 10 made-up kids at real San Francisco streets. A night takes about 7 minutes at normal speed |
+| The pickup | Simulated | Nothing is bought. The sleigh stops at the store on the map |
 
-Each build runs on its own and has its own README, run steps and tests.
+## Run it
+
+You need macOS or Linux and [`uv`](https://docs.astral.sh/uv/), which fetches Python 3.12 for you. Replay mode needs no key and no network: it replays the saved results of real searches through the same checks, pick and route update.
+
+```bash
+git clone https://github.com/thomasmelching/Santa-hackathon.git
+cd Santa-hackathon/sleigh
+uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -r requirements.txt
+ELF_MODE=replay .venv/bin/uvicorn server:app --port 8080
+```
+
+1. Open http://127.0.0.1:8080/ and press **S** to start the sleigh.
+2. In a second terminal window, from the same folder, change three wishes:
+
+```bash
+.venv/bin/python change_wish.py Mila "Barbie doll" Sam "toy dog" Hana "LEGO set"
+```
+
+3. Watch the three stops turn red, the three flowchart rows fill in, and three pickup stops join the route. Press **+** to speed the sleigh up, **P** to pause and **R** to reset.
+
+Replay has saved runs for four wishes: Barbie doll, toy dog, LEGO set and teddy bear. Without `uv`, any Python 3.12 works: `python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt`.
+
+**Live mode** uses real Grok and a real web search, with the key from 1Password. It needs the 1Password CLI 2.41 or later and an Environment that holds `XAI_API_KEY`:
+
+```bash
+OP_ENV_ID=<1Password Environment id> .venv/bin/uvicorn server:app --port 8080
+```
+
+In live mode any toy can be wished for. More detail is in the [`sleigh/` README](sleigh/README.md).
+
+## Tests
+
+```bash
+cd sleigh
+.venv/bin/python tests/test_server_flow.py    # 44 checks: batches, route updates, failures, a full night
+.venv/bin/python tests/a_test_run.py          # the agent run in test and replay mode, and the unlock step
+```
+
+Neither needs a key.
+
+## Where things are
+
+| Folder | What it holds |
+|---|---|
+| [`sleigh/`](sleigh/README.md) | The build in the demo: server, agents, rules in code, dashboard, saved runs and tests |
+| Repository root: `server.py`, `elf/`, `web/`, `data/`, `demo.sh` | The first build, described below |
+| `docs/` | Working notes from the day |
+| `media/` | The intro and outro story clips |
+| `prototypes/` | In-sleigh console mock-ups, not connected |
+
+---
+
+## The first build: staged shops and an elf courier
+
+The team's first build tells the same story with staged toy shops, a letter page on a phone, and an elf courier who meets the sleigh. It runs on its own from the repository root.
+
+**A child changes their Christmas wish while Santa is already in the air. An AI elf finds the new present in a town shop and sends a courier to meet the sleigh at a stop Santa was already making, so every present still arrives on time.**
 
 ![Santa's dashboard mid-route: the courier is bringing Noah's telescope to the sleigh](docs/images/dashboard.png)
 
 *The dashboard in backup mode (the scripted elf): an elf courier is bringing Noah's new telescope to stop 2.*
 
-## The story
+### The story
 
 | Christmas Eve | Christmas morning |
 |---|---|
@@ -42,7 +168,7 @@ If Pip can't help, it says why and nothing changes. That happens when no shop ha
 
 <br clear="right">
 
-## What's real and what's staged
+### What's real and what's staged
 
 | Part | Status | Details |
 |---|---|---|
@@ -54,7 +180,7 @@ If Pip can't help, it says why and nothing changes. That happens when no shop ha
 | Santa's route and clock | Simulated | 10 stops, 8 simulated minutes apart. A full night takes about 3 minutes 20 seconds at normal speed |
 | The courier | Simulated | Flies across the map at a fixed speed and needs 2 minutes to pick up the present |
 
-## Run it
+### Run it
 
 You need macOS or Linux and Python 3.10 or newer (3.12 recommended). Setup is faster if [`uv`](https://docs.astral.sh/uv/) is installed. The first run creates `.venv` and installs three packages: `fastapi`, `uvicorn` and `openai`.
 
@@ -71,7 +197,7 @@ cd Santa-hackathon
 
 Press **P** to pause and **R** to reset. To use another port, run `PORT=8811 ./demo.sh backup`.
 
-### Three modes
+#### Three modes
 
 | Command | Who does the thinking | What you need |
 |---|---|---|
@@ -86,7 +212,7 @@ Press **P** to pause and **R** to reset. To use another port, run `PORT=8811 ./d
 
 A live run might end without changing the route or replying. If it does, the server says so on the feed and runs the letter again with the scripted elf, so the demo never stalls.
 
-## How it works
+### How it works
 
 ```mermaid
 flowchart LR
@@ -104,7 +230,7 @@ flowchart LR
 - **The agent loop** in `elf/agent.py` is a plain chat-completions loop with function tools and a 14-turn limit. It uses the OpenAI Python SDK pointed at `https://api.x.ai/v1`.
 - **Each scout** is a Grok call in JSON mode that searches one district, and the three run in parallel. The code keeps only items that are in stock and match the wish, ranked by match and then by price.
 
-### Pip's tools
+#### Pip's tools
 
 | Tool | What it does | Rule enforced in code |
 |---|---|---|
@@ -118,7 +244,7 @@ flowchart LR
 
 The event feed (`GET /api/events`) is described in [docs/TEAM-FLOW.md](docs/TEAM-FLOW.md), section 7.
 
-## Keeping the key and the kids safe
+### Keeping the key and the kids safe
 
 **The xAI key never reaches the model, the server, the logs or a screen.**
 
@@ -138,7 +264,7 @@ The event feed (`GET /api/events`) is described in [docs/TEAM-FLOW.md](docs/TEAM
 - `POST /api/control` (start, pause, speed, reset) answers only the laptop itself. A fixed list of allowed Host and Origin values blocks DNS rebinding, and speed is capped.
 - Only one server can run in a folder, enforced with a lock file. A forgotten server can't take the demo's letters.
 
-## Test results
+### Test results
 
 **Real Grok on a teammate's laptop** (Dec 12, `grok-4.7`, 1Password CLI 2.43). Full log: [docs/THOMAS-TEST-RESULTS.md](docs/THOMAS-TEST-RESULTS.md).
 
@@ -151,7 +277,7 @@ Neither letter fell back to the scripted elf, and the key never appeared in the 
 
 **Backup and mock modes:** full nights to 10/10 with letters from Noah (telescope), Mila (robot) and Leo (kite). A child who isn't on the route gets a polite no. The mock run goes through the whole live path against `tests/mock_grok.py`: `op run`, the Grok tool loop and the 3 JSON-mode scouts. The fake key never appeared in the logs or data files.
 
-## Letters to try
+### Letters to try
 
 Choose any child on the letter page and write a wish. Some to start with:
 
@@ -164,7 +290,7 @@ Choose any child on the letter page and write a wish. Some to start with:
 
 A letter can come too late: if the courier can't reach any remaining stop before the sleigh, Pip says so. Send letters early in the route, or press **P** to pause while you type.
 
-## What's in the repo
+### What's in the repo
 
 ```
 server.py              FastAPI app: sleigh clock, mailbox watcher, starts the elf, live feed, endpoint guards
@@ -188,7 +314,7 @@ prototypes/            in-sleigh console mock-ups, not connected yet
 docs/                  working notes from the day: plan, team handoff, live test checklist and results
 ```
 
-## Limits and next steps
+### Limits and next steps
 
 - **The shops are staged.** The scouts search our own shop data. Next, they could search real stores with Grok's web search, keeping the staged shops as a fallback.
 - **Touch ID for each letter isn't confirmed.** 1Password may stay unlocked between letters, so the fingerprint prompt may not appear every time.
@@ -198,7 +324,7 @@ docs/                  working notes from the day: plan, team handoff, live test
 
 ## Team
 
-- [@thomasmelching](https://github.com/thomasmelching): repo, xAI key and 1Password setup, live testing on real Grok
+- [@thomasmelching](https://github.com/thomasmelching): repo, xAI key and 1Password setup, live testing on real Grok; the sleigh agent build in `sleigh/` (live search in real stores), built with Claude Code
 - [@vadim-vozmitsel](https://github.com/vadim-vozmitsel): agent, server, dashboard, letter page and docs, built with Claude Code and Codex
 - [@babytechnews-cell](https://github.com/babytechnews-cell): intro and outro videos, in-sleigh console prototypes
 - Danny: the Elf Dispatch idea and pitch

@@ -2,7 +2,7 @@
 
 **A kid changes their Christmas wish while Santa is already on his route. A network of elf agents notices on its own, searches the live web for a real San Francisco store that lists the toy, and adds that store to Santa's route as a pickup stop before the kid's house.**
 
-This folder is self-contained. It is the build shown in the demo video. The repository root holds the team's first build, The Elf Dispatch, which uses staged shops; see the [main README](../README.md).
+This folder is self-contained. It is the build shown in the demo video. The repository root holds the team's first build, which uses staged shops; see the [main README](../README.md).
 
 ![The dashboard after a live run: three wishes changed, three pickup stops added](docs/dashboard-live.png)
 
@@ -43,7 +43,7 @@ You need macOS or Linux, Python 3.12, [`uv`](https://docs.astral.sh/uv/) and, fo
 ```bash
 cd sleigh
 uv venv --python 3.12 .venv
-uv pip install --python .venv/bin/python fastapi "uvicorn[standard]" openai requests
+uv pip install --python .venv/bin/python -r requirements.txt
 ```
 
 Start the server in one terminal window:
