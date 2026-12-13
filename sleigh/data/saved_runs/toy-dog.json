@@ -18,12 +18,12 @@
      },
      {
       "store": "Macy's Union Square",
-      "address": "170 O'Farrell St, San Francisco, CA 94102",
-      "product": "10\" Labrador Puppy Dog Toy",
+      "address": "170 O'Farrell Street, San Francisco, CA 94108",
+      "product": "Toy Plush Puppy Floppy German Shepherd, 10\"",
       "price": "",
-      "url": "https://www.macys.com/shop/product/geoffreys-toy-box-10-labrador-puppy-dog-toy-created-for-macys?ID=14704402",
+      "url": "https://www.macys.com/shop/product/fao-schwarz-toy-plush-puppy-floppy-german-shepherd-10?ID=11271804",
       "stock": "listed",
-      "evidence": "Macy's page lists 10\" Labrador Puppy Dog Toy; no price shown.",
+      "evidence": "Macy's lists Toy Plush Puppy Floppy German Shepherd, 10\"; item unavailable.",
       "area": "North"
      }
     ],
@@ -33,94 +33,99 @@
     "area": "Middle",
     "kind": "search",
     "query": "plush dog stuffed animal for kids",
-    "found": [],
+    "found": [
+     {
+      "store": "Five Little Monkeys",
+      "address": "3938 24th Street, San Francisco, CA 94114",
+      "product": "Medium Bashful Black & Cream Puppy",
+      "price": "$33.00",
+      "url": "https://5littlemonkeys.com/collections/jellycat",
+      "stock": "listed",
+      "evidence": "Medium Bashful Black & Cream Puppy Regular price $33.00",
+      "area": "Middle"
+     },
+     {
+      "store": "Walgreens",
+      "address": "498 Castro St, San Francisco, CA 94114",
+      "product": "Playright Pet Puppy",
+      "price": "$12.99",
+      "url": "https://www.walgreens.com/store/c/playright-pet-puppy/ID=300449446-product",
+      "stock": "listed",
+      "evidence": "Playright Pet Puppy, 1.0 ea $12.99 When ordered online",
+      "area": "Middle"
+     },
+     {
+      "store": "Walgreens",
+      "address": "2690 Mission St, San Francisco, CA 94110",
+      "product": "Playright Mini Puppy Plush",
+      "price": "$4.99",
+      "url": "https://www.walgreens.com/q/stuffed%2Banimals",
+      "stock": "listed",
+      "evidence": "Playright Mini Puppy Plush listed at $4.99",
+      "area": "Middle"
+     }
+    ],
     "error": ""
    },
    {
     "area": "West and south",
     "kind": "search",
     "query": "plush dog stuffed animal for kids",
-    "found": [],
+    "found": [
+     {
+      "store": "TANTRUM",
+      "address": "248 Clement Street, San Francisco, CA 94118",
+      "product": "Golden Dog Warmies",
+      "price": "$29",
+      "url": "https://shoptantrum.com/collections/plush-1?page=2",
+      "stock": "listed",
+      "evidence": "Golden Dog Warmies $29, add to cart; Inner Richmond store listed.",
+      "area": "West and south"
+     },
+     {
+      "store": "Target San Francisco Stonestown",
+      "address": "285 Winston Dr, San Francisco, CA 94132",
+      "product": "Target 10'' Bullseye Plush Dog (Target Exclusive)",
+      "price": "$9.99",
+      "url": "https://www.target.com/p/target-10-39-39-bullseye-plush-dog-target-exclusive/-/A-88870874",
+      "stock": "listed",
+      "evidence": "Page lists Target 10'' Bullseye Plush Dog (Target Exclusive) at $9.99; no Stonestown stock stated.",
+      "area": "West and south"
+     }
+    ],
     "error": ""
    }
   ],
   "2": [
    {
-    "area": "North",
+    "area": "Middle",
     "kind": "confirm",
-    "query": "Target 10'' Bullseye Plush Dog (Target Exclusive)",
+    "query": "Medium Bashful Black & Cream Puppy",
     "found": [
      {
-      "store": "Target San Francisco Central",
-      "address": "789 Mission St, San Francisco, CA 94103",
-      "product": "Target 10'' Bullseye Plush Dog (Target Exclusive)",
-      "price": "$9.99",
-      "url": "https://www.target.com/p/target-10-39-39-bullseye-plush-dog-target-exclusive/-/A-88870874",
+      "store": "Five Little Monkeys",
+      "address": "3938 24th Street, San Francisco, CA 94114",
+      "product": "Medium Bashful Black & Cream Puppy",
+      "price": "$33.00",
+      "url": "https://5littlemonkeys.com/products/medium-bashful-black-cream-puppy",
       "stock": "listed",
-      "evidence": "Target product page lists Target 10'' Bullseye Plush Dog (Target Exclusive) at $9.99; no stock or pickup status shown for San Francisco Central (789 Mission St).",
-      "area": "North"
+      "evidence": "Regular price $33.00; Available in stock; no store-specific pickup or stock for 3938 24th Street stated",
+      "area": "Middle"
      }
     ],
     "error": "",
-    "store_key": "target san francisco central|789 mission st san francisco ca 94103",
+    "store_key": "five little monkeys|3938 24th street san francisco ca 94114",
     "sells_it": "yes"
-   },
-   {
-    "area": "Middle",
-    "kind": "retry",
-    "query": "stuffed puppy toy Target Walmart",
-    "found": [
-     {
-      "store": "Target",
-      "address": "789 Mission St, San Francisco, CA 94103",
-      "product": "Target 10'' Bullseye Plush Dog (Target Exclusive)",
-      "price": "$9.99",
-      "url": "https://www.target.com/p/target-10-39-39-bullseye-plush-dog-target-exclusive/-/A-88870874",
-      "stock": "listed",
-      "evidence": "Target lists Target 10'' Bullseye Plush Dog (Target Exclusive) at $9.99.",
-      "area": "Middle"
-     },
-     {
-      "store": "Walgreens",
-      "address": "1333 Castro St, San Francisco, CA 94114",
-      "product": "Playright Pet Puppy",
-      "price": "$12.99",
-      "url": "https://www.walgreens.com/store/c/playright-pet-puppy/ID=300449446-product",
-      "stock": "listed",
-      "evidence": "Playright Pet Puppy, $12.99 when ordered online; check store availability.",
-      "area": "Middle"
-     }
-    ],
-    "error": ""
-   },
-   {
-    "area": "West and south",
-    "kind": "retry",
-    "query": "plush puppy toy department store",
-    "found": [],
-    "error": "timed out"
    }
   ]
  },
  "followups": [
   {
-   "area": "North",
-   "kind": "confirm",
-   "text": "Go to Target San Francisco Central's own page for the Target 10'' Bullseye Plush Dog (Target Exclusive) and confirm the product, the $9.99 price, and whether pickup or stock is stated.",
-   "query": "Target 10'' Bullseye Plush Dog (Target Exclusive)",
-   "store_key": "target san francisco central|789 mission st san francisco ca 94103"
-  },
-  {
    "area": "Middle",
-   "kind": "retry",
-   "text": "Nothing passed there because you found no stores. Try a different search aimed at big chains and a more common toy-dog name.",
-   "query": "stuffed puppy toy Target Walmart"
-  },
-  {
-   "area": "West and south",
-   "kind": "retry",
-   "text": "Nothing passed there because you found no stores. Try other store types and a simpler product name.",
-   "query": "plush puppy toy department store"
+   "kind": "confirm",
+   "text": "Go to Five Little Monkeys' own page for the Medium Bashful Black & Cream Puppy and confirm it is that product, priced at $33.00, and that stock is listed.",
+   "query": "Medium Bashful Black & Cream Puppy",
+   "store_key": "five little monkeys|3938 24th street san francisco ca 94114"
   }
  ],
  "plan": {
@@ -133,28 +138,49 @@
    "chew",
    "leash",
    "pet toy",
+   "collar",
    "dog food",
-   "collar"
+   "training"
   ],
-  "note": "A stuffed toy dog for a child, not a real pet product."
+  "note": "A stuffed or plush toy dog meant for a child to play with, not a real-dog pet product."
  },
  "wish": "toy dog",
  "slug": "toy-dog",
- "saved_at": 1797119476.78192,
- "saved_at_text": "2026-12-12 15:51:16",
+ "saved_at": 1797121876.293969,
+ "saved_at_text": "2026-12-12 16:31:16",
  "model": "grok-4.7",
- "pick_store": "Walgreens",
- "pick_address": "1333 Castro St, San Francisco, CA 94114",
- "pick_product": "Playright Pet Puppy",
- "pick_reason": "Playright Pet Puppy is an ordinary priced toy dog a child would expect, with the same listed stock and the shortest added route time.",
+ "pick_store": "Five Little Monkeys",
+ "pick_address": "3938 24th Street, San Francisco, CA 94114",
+ "pick_product": "Medium Bashful Black & Cream Puppy",
+ "pick_reason": "Top of the checked list: Five Little Monkeys has \"Medium Bashful Black & Cream Puppy\", the store lists it, and it adds 2.1 minutes to the route.",
  "geocodes": {
   "789 mission st, san francisco, ca 94103": {
    "lat": 37.7846295,
    "lng": -122.403758
   },
-  "1333 castro st, san francisco, ca 94114": {
-   "lat": 37.750853,
-   "lng": -122.4336864
+  "170 o'farrell street, san francisco, ca 94108": {
+   "lat": 37.7873246,
+   "lng": -122.4075665
+  },
+  "3938 24th street, san francisco, ca 94114": {
+   "lat": 37.7517523,
+   "lng": -122.4304283
+  },
+  "498 castro st, san francisco, ca 94114": {
+   "lat": 37.7610306,
+   "lng": -122.4352978
+  },
+  "2690 mission st, san francisco, ca 94110": {
+   "lat": 37.754036,
+   "lng": -122.4189907
+  },
+  "248 clement street, san francisco, ca 94118": {
+   "lat": 37.7832001,
+   "lng": -122.4620263
+  },
+  "285 winston dr, san francisco, ca 94132": {
+   "lat": 37.7265142,
+   "lng": -122.4774988
   }
  }
 }

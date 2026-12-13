@@ -4,26 +4,26 @@
    {
     "area": "North",
     "kind": "search",
-    "query": "Barbie fashion doll toy",
+    "query": "Barbie fashion doll toy for kids",
     "found": [
      {
       "store": "Target",
       "address": "789 Mission St, San Francisco, CA 94103",
-      "product": "Barbie Signature Birthday Wishes Fashion Doll with Brunette Hair in Dress with Pastel Rainbow Effect",
-      "price": "$33.49",
-      "url": "https://www.target.com/c/pop-culture-collectibles/barbie/-/N-be7kiZ9ipyf",
+      "product": "Barbie Careers USSF Soccer Fashion Doll Dressed in Removable Sport-Themed Outfit",
+      "price": "",
+      "url": "https://www.target.com/p/barbie-careers-ussf-soccer-fashion-doll-dressed-in-removable-sport-themed-outfit/-/A-1006343679",
       "stock": "listed",
-      "evidence": "Target lists this Barbie fashion doll at $33.49; no Metreon stock stated.",
+      "evidence": "Target product page lists Pickup, Delivery, and Shipping; no San Francisco store stock shown.",
       "area": "North"
      },
      {
-      "store": "Macy's Union Square",
+      "store": "Macy's",
       "address": "170 O'Farrell St, San Francisco, CA 94102",
-      "product": "Barbie 2026 Holiday 13\" Collectible Blonde Hair Fashion Doll",
-      "price": "$44.09",
-      "url": "https://www.macys.com/shop/toys/dolls-dollhouses/Doll_type,Special_offers/Collectible%20Dolls,Limited-Time%20Special?id=210293",
+      "product": "Fashionistas Style 12.75\" Wavy Hair Fashion Doll",
+      "price": "$10.79",
+      "url": "https://www.macys.com/shop/character-shop/barbie/Business_category,Price/Toys,1%7C34.99?id=211670",
       "stock": "listed",
-      "evidence": "Macy's lists Current price $44.09; store page has Toys R Us, no item stock.",
+      "evidence": "Macy's Barbie page shows Current price $10.79; no Union Square stock stated.",
       "area": "North"
      }
     ],
@@ -32,8 +32,18 @@
    {
     "area": "Middle",
     "kind": "search",
-    "query": "Barbie fashion doll toy",
+    "query": "Barbie fashion doll toy for kids",
     "found": [
+     {
+      "store": "CVS Pharmacy",
+      "address": "499 Haight St, San Francisco, CA 94117",
+      "product": "Barbie Fashionistas Doll, Assorted Characters",
+      "price": "$17.79",
+      "url": "https://www.cvs.com/shop/barbie-fashionistas-doll-assorted-characters-prodid-2470222",
+      "stock": "listed",
+      "evidence": "CVS lists Barbie Fashionistas Doll, Assorted Characters at $17.79.",
+      "area": "Middle"
+     },
      {
       "store": "Walgreens",
       "address": "1333 Castro St, San Francisco, CA 94114",
@@ -41,17 +51,7 @@
       "price": "",
       "url": "https://www.walgreens.com/q/barbie+dolls",
       "stock": "listed",
-      "evidence": "Walgreens lists Barbie Glitz Doll; no stock shown for this store.",
-      "area": "Middle"
-     },
-     {
-      "store": "Walgreens",
-      "address": "2690 Mission St, San Francisco, CA 94110",
-      "product": "Barbie Color Reveal Mermaid Doll Assorted",
-      "price": "",
-      "url": "https://www.walgreens.com/q/barbie+dolls",
-      "stock": "listed",
-      "evidence": "Walgreens lists Barbie Color Reveal Mermaid Doll Assorted; no store stock stated.",
+      "evidence": "Walgreens dolls page lists Barbie Glitz Doll; no Castro stock or price shown.",
       "area": "Middle"
      }
     ],
@@ -60,26 +60,26 @@
    {
     "area": "West and south",
     "kind": "search",
-    "query": "Barbie fashion doll toy",
+    "query": "Barbie fashion doll toy for kids",
     "found": [
      {
       "store": "Target",
       "address": "285 Winston Dr, San Francisco, CA 94132",
-      "product": "Barbie Mariah Carey Doll, Barbie Signature, Fashion Doll With Santa Outfit",
-      "price": "$79.99",
-      "url": "https://corporate.target.com/news-features/article/2026/12/target-top-toys-games-collectibles-adults-2026",
+      "product": "Barbie Fashionistas Doll #243 with Pink Arm Cast and Plaid Top and Skirt, Blonde",
+      "price": "",
+      "url": "https://www.target.com/p/barbie-fashionistas-doll-243-with-pink-arm-cast-and-plaid-top-and-skirt-blonde/-/A-94760161",
       "stock": "listed",
-      "evidence": "Target lists Barbie Mariah Carey Doll, Barbie Signature, Fashion Doll With Santa Outfit, $79.99",
+      "evidence": "Target site lists this Barbie Fashionistas doll; no Stonestown stock shown.",
       "area": "West and south"
      },
      {
-      "store": "Walgreens",
-      "address": "2050 IRVING ST, San Francisco, CA 94122",
-      "product": "Barbie Family & Friends Malibu Doll & Accessories",
-      "price": "$19.99",
-      "url": "https://www.walgreens.com/q/barbie+dolls",
+      "store": "CVS Pharmacy",
+      "address": "3600 Geary Blvd, San Francisco, CA 94118",
+      "product": "Barbie Fashionistas Doll, Assorted Characters",
+      "price": "$17.79",
+      "url": "https://www.cvs.com/shop/barbie-fashionistas-doll-assorted-characters-prodid-2470222",
       "stock": "listed",
-      "evidence": "Walgreens lists Barbie Family & Friends Malibu Doll & Accessories at $19.99",
+      "evidence": "CVS lists Barbie Fashionistas Doll, Assorted Characters at $17.79; prices may vary in store.",
       "area": "West and south"
      }
     ],
@@ -99,7 +99,7 @@
       "price": "",
       "url": "https://www.walgreens.com/q/barbie+dolls",
       "stock": "listed",
-      "evidence": "Walgreens page lists “Barbie Glitz Doll”; price and stock for 1333 Castro St are not stated.",
+      "evidence": "Walgreens search lists 'Barbie Glitz Doll' with Same Day Delivery and Shipping available; no price and no stock stated for 1333 Castro St.",
       "area": "Middle"
      }
     ],
@@ -119,54 +119,50 @@
   }
  ],
  "plan": {
-  "query": "Barbie fashion doll toy",
+  "query": "Barbie fashion doll toy for kids",
   "must_words": [
    "barbie",
    "doll"
   ],
   "avoid_words": [
-   "dvd",
-   "movie",
-   "game",
-   "book",
-   "costume",
-   "puzzle"
+   "dreamhouse",
+   "camper",
+   "jeep",
+   "coloring book",
+   "puzzle",
+   "styling head"
   ],
-  "note": "A Barbie fashion doll toy, not movies, games, books, costumes, or puzzles."
+  "note": "A real Barbie doll kids can play with, not a house, vehicle, book, puzzle, or head-only accessory."
  },
  "wish": "Barbie doll",
  "slug": "barbie-doll",
- "saved_at": 1797119482.7326322,
- "saved_at_text": "2026-12-12 15:51:22",
+ "saved_at": 1797121893.045276,
+ "saved_at_text": "2026-12-12 16:31:33",
  "model": "grok-4.7",
- "pick_store": "Walgreens",
- "pick_address": "1333 Castro St, San Francisco, CA 94114",
- "pick_product": "Barbie Glitz Doll",
- "pick_reason": "Top of the checked list: Walgreens has \"Barbie Glitz Doll\", the store lists it, and it adds 2.1 minutes to the route.",
+ "pick_store": "CVS Pharmacy",
+ "pick_address": "499 Haight St, San Francisco, CA 94117",
+ "pick_product": "Barbie Fashionistas Doll, Assorted Characters",
+ "pick_reason": "Barbie Fashionistas is an ordinary priced doll a child would expect, and this CVS listing adds fewer minutes than the other priced match.",
  "geocodes": {
   "789 mission st, san francisco, ca 94103": {
    "lat": 37.7846295,
    "lng": -122.403758
   },
-  "170 o'farrell st, san francisco, ca 94102": {
-   "lat": 37.7873246,
-   "lng": -122.4075665
+  "499 haight st, san francisco, ca 94117": {
+   "lat": 37.7720316,
+   "lng": -122.430285
   },
   "1333 castro st, san francisco, ca 94114": {
    "lat": 37.750853,
    "lng": -122.4336864
   },
-  "2690 mission st, san francisco, ca 94110": {
-   "lat": 37.754036,
-   "lng": -122.4189907
-  },
   "285 winston dr, san francisco, ca 94132": {
    "lat": 37.7265142,
    "lng": -122.4774988
   },
-  "2050 irving st, san francisco, ca 94122": {
-   "lat": 37.7636358,
-   "lng": -122.4800039
+  "3600 geary blvd, san francisco, ca 94118": {
+   "lat": 37.7816036,
+   "lng": -122.4581523
   }
  }
 }

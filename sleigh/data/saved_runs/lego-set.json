@@ -4,30 +4,72 @@
    {
     "area": "North",
     "kind": "search",
-    "query": "LEGO building brick set for kids",
-    "found": [],
-    "error": "timed out"
+    "query": "LEGO building brick set kids",
+    "found": [
+     {
+      "store": "Target San Francisco Central",
+      "address": "789 Mission St, San Francisco, CA 94103",
+      "product": "LEGO Marvel Spider-Man Car vs. Venomized Wolverine 76336",
+      "price": "$19.99",
+      "url": "https://www.target.com/s/lego+marvel+spider-man+mech+vs.+anti-venom",
+      "stock": "pickup_today",
+      "evidence": "Only 7 left at San Francisco Central; Pickup ready within 2 hours",
+      "area": "North"
+     },
+     {
+      "store": "Macy's at Union Square",
+      "address": "170 O'Farrell St, San Francisco, CA 94102",
+      "product": "LEGO Pokémon Arcanine Building Set 72160, 1190 Pieces",
+      "price": "$87.99",
+      "url": "https://www.macys.com/shop/brands/lego?id=200756",
+      "stock": "listed",
+      "evidence": "Current price $87.99; 20% off; listed on Macy's LEGO page",
+      "area": "North"
+     }
+    ],
+    "error": ""
    },
    {
     "area": "Middle",
     "kind": "search",
-    "query": "LEGO building brick set for kids",
-    "found": [],
+    "query": "LEGO building brick set kids",
+    "found": [
+     {
+      "store": "Walgreens",
+      "address": "1333 CASTRO ST, San Francisco, CA 94114",
+      "product": "Lego Super Heroes Marvel Miles Morales Mech vs. Spider-Man 2099 135 Piece Building Set, Multicolor",
+      "price": "$12.99",
+      "url": "https://www.walgreens.com/store/c/productlist/lego-building-toys/N=20001455-3093",
+      "stock": "listed",
+      "evidence": "$12.99; Pickup available; inventory may vary from online to in store.",
+      "area": "Middle"
+     },
+     {
+      "store": "Walgreens",
+      "address": "2690 MISSION ST, San Francisco, CA 94110",
+      "product": "Lego Super Heroes Marvel Miles Morales Mech vs. Spider-Man 2099 135 Piece Building Set, Multicolor",
+      "price": "$12.99",
+      "url": "https://www.walgreens.com/store/c/productlist/lego-building-toys/N=20001455-3093",
+      "stock": "listed",
+      "evidence": "$12.99; Pickup available; inventory may vary from online to in store.",
+      "area": "Middle"
+     }
+    ],
     "error": ""
    },
    {
     "area": "West and south",
     "kind": "search",
-    "query": "LEGO building brick set for kids",
+    "query": "LEGO building brick set kids",
     "found": [
      {
       "store": "Target",
       "address": "285 Winston Dr, San Francisco, CA 94132",
-      "product": "LEGO Marvel Doctor Doom Bust Building Set 76345",
-      "price": "",
-      "url": "https://www.target.com/s/disney+lego+cinderella's+castle?Nao=72",
-      "stock": "pickup_today",
-      "evidence": "Only 7 left at San Francisco Stonestown. Pickup ready within 2 hours",
+      "product": "LEGO Creator 3 in 1 Wild Animals Surprising Spider Building Toy with 3 Options Scorpion or Snake 31159",
+      "price": "$7.19",
+      "url": "https://www.target.com/s/lego+friends+heartlake+city+shopping+mall",
+      "stock": "listed",
+      "evidence": "San Francisco Stonestown; $7.19 reg $8.99 for that LEGO Creator set",
       "area": "West and south"
      }
     ],
@@ -36,120 +78,80 @@
   ],
   "2": [
    {
-    "area": "West and south",
-    "kind": "confirm",
-    "query": "LEGO Marvel Doctor Doom Bust Building Set 76345",
-    "found": [
-     {
-      "store": "Target",
-      "address": "285 Winston Dr, San Francisco, CA 94132",
-      "product": "LEGO Marvel Doctor Doom Bust Building Set 76345",
-      "price": "$49.99",
-      "url": "https://www.target.com/p/lego-marvel-doctor-doom-bust-building-set-76345/-/A-94756926",
-      "stock": "listed",
-      "evidence": "Target product page lists LEGO Marvel Doctor Doom Bust Building Set 76345 with Pickup, Delivery, and Shipping options and Add to cart; Target search listings show $49.99 for this set. No stock or pickup-today status is s",
-      "area": "West and south"
-     }
-    ],
-    "error": "",
-    "store_key": "target|285 winston dr san francisco ca 94132",
-    "sells_it": "yes"
-   },
-   {
     "area": "North",
-    "kind": "retry",
-    "query": "LEGO Classic brick set Target Walmart",
+    "kind": "confirm",
+    "query": "LEGO Marvel Spider-Man Car vs. Venomized Wolverine 76336",
     "found": [
      {
       "store": "Target San Francisco Central",
       "address": "789 Mission St, San Francisco, CA 94103",
-      "product": "LEGO Classic Large Creative Brick Box Build Your Own Creative Toys, Kids Building Kit 10698",
-      "price": "$39.49",
-      "url": "https://www.target.com/p/lego-classic-large-creative-brick-box-build-your-own-creative-toys-kids-building-kit-10698/-/A-16747749",
-      "stock": "listed",
-      "evidence": "Target.com lists this LEGO Classic set at $39.49 when purchased online.",
+      "product": "LEGO Marvel Spider-Man Car vs. Venomized Wolverine 76336",
+      "price": "$19.99",
+      "url": "https://www.target.com/s/lego+marvel+spider-man+mech+vs.+anti-venom",
+      "stock": "pickup_today",
+      "evidence": "Target search with San Francisco Central selected lists LEGO Marvel Spider-Man Car vs. Venomized Wolverine 76336 at $19.99, Only 7 left at San Francisco Central, Pickup ready within 2 hours.",
       "area": "North"
      }
     ],
-    "error": ""
-   },
-   {
-    "area": "Middle",
-    "kind": "retry",
-    "query": "LEGO City building set Best Buy toy store",
-    "found": [
-     {
-      "store": "Best Buy",
-      "address": "1717 Harrison St, San Francisco, CA 94103",
-      "product": "LEGO - City Blue Monster Truck Off-Road Toy, Mini Monster Truck 60402",
-      "price": "$15.99",
-      "url": "https://www.bestbuy.com/site/searchpage.jsp?browsedCategory=pcmcat748302046771&id=pcat17071&qp=brandcharacter_facet%3DFranchise~City%5Ecurrentoffers_facet%3DCurrent%20Deals~Free%20Shipping%20Eligible&st=pcmcat748302046771_categoryid%24cat00000",
-      "stock": "listed",
-      "evidence": "Best Buy lists LEGO City Blue Monster Truck 60402 at $15.99; Harrison St store is in Mission District.",
-      "area": "Middle"
-     }
-    ],
-    "error": ""
+    "error": "",
+    "store_key": "target san francisco central|789 mission st san francisco ca 94103",
+    "sells_it": "yes"
    }
   ]
  },
  "followups": [
   {
-   "area": "West and south",
-   "kind": "confirm",
-   "text": "Go to Target's own page for the LEGO Marvel Doctor Doom Bust Building Set 76345 and confirm the product, the price, and whether pickup or stock is stated.",
-   "query": "LEGO Marvel Doctor Doom Bust Building Set 76345",
-   "store_key": "target|285 winston dr san francisco ca 94132"
-  },
-  {
    "area": "North",
-   "kind": "retry",
-   "text": "Nothing passed because no stores were found. Try a search for a LEGO Classic set at Target or Walmart.",
-   "query": "LEGO Classic brick set Target Walmart"
-  },
-  {
-   "area": "Middle",
-   "kind": "retry",
-   "text": "Nothing passed because no stores were found. Try a search for a LEGO City set at Best Buy or a toy store.",
-   "query": "LEGO City building set Best Buy toy store"
+   "kind": "confirm",
+   "text": "Go to Target San Francisco Central's own page for LEGO Marvel Spider-Man Car vs. Venomized Wolverine 76336 and confirm the product, the $19.99 price, and whether pickup today or stock is stated.",
+   "query": "LEGO Marvel Spider-Man Car vs. Venomized Wolverine 76336",
+   "store_key": "target san francisco central|789 mission st san francisco ca 94103"
   }
  ],
  "plan": {
-  "query": "LEGO building brick set for kids",
+  "query": "LEGO building brick set kids",
   "must_words": [
    "lego"
   ],
   "avoid_words": [
-   "t-shirt",
-   "hoodie",
-   "video game",
-   "poster",
+   "storage",
+   "organizer",
+   "compatible",
    "book",
-   "storage"
+   "poster",
+   "lamp"
   ],
-  "note": "A real LEGO construction toy set of interlocking bricks, not clothing, media, or accessories."
+  "note": "A real branded LEGO construction set, not storage, books, lights, or compatible bricks."
  },
  "wish": "LEGO set",
  "slug": "lego-set",
- "saved_at": 1797119489.673749,
- "saved_at_text": "2026-12-12 15:51:29",
+ "saved_at": 1797121878.211927,
+ "saved_at_text": "2026-12-12 16:31:18",
  "model": "grok-4.7",
  "pick_store": "Target San Francisco Central",
  "pick_address": "789 Mission St, San Francisco, CA 94103",
- "pick_product": "LEGO Classic Large Creative Brick Box Build Your Own Creative Toys, Kids Building Kit 10698",
- "pick_reason": "Top of the checked list: Target San Francisco Central has \"LEGO Classic Large Creative Brick Box Build Your Own Creative Toys, Kids Building Kit 10698\", the store lists it, and it adds 2.4 minutes to the route.",
+ "pick_product": "LEGO Marvel Spider-Man Car vs. Venomized Wolverine 76336",
+ "pick_reason": "This is an ordinary priced kids LEGO set with the strongest pickup_today stock evidence at San Francisco Central.",
  "geocodes": {
-  "285 winston dr, san francisco, ca 94132": {
-   "lat": 37.7265142,
-   "lng": -122.4774988
-  },
   "789 mission st, san francisco, ca 94103": {
    "lat": 37.7846295,
    "lng": -122.403758
   },
-  "1717 harrison st, san francisco, ca 94103": {
-   "lat": 37.768358,
-   "lng": -122.4128193
+  "170 o'farrell st, san francisco, ca 94102": {
+   "lat": 37.7873246,
+   "lng": -122.4075665
+  },
+  "1333 castro st, san francisco, ca 94114": {
+   "lat": 37.750853,
+   "lng": -122.4336864
+  },
+  "2690 mission st, san francisco, ca 94110": {
+   "lat": 37.754036,
+   "lng": -122.4189907
+  },
+  "285 winston dr, san francisco, ca 94132": {
+   "lat": 37.7265142,
+   "lng": -122.4774988
   }
  }
 }
