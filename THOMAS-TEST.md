@@ -23,7 +23,7 @@ Needs Python 3.10+ (`uv` makes it faster). Stop the server with Ctrl-C before ea
 1. Open the **Letter** URL it prints on your phone (same Wi-Fi) or on the laptop.
 2. Tap **Mila**, type `a robot that dances!` and tap the stamp.
 3. The reply card should show scouts searching, then "Dancing robot (Bolt-3) is on its way", then the courier meeting Santa at stop 2.
-4. Start the sleigh with the dashboard's start control (if it has one yet) or
+4. Select **Start route** on the dashboard, press **S** or run
    `curl -X POST localhost:8000/api/control -H 'content-type: application/json' -d '{"action":"start"}'`.
    After about 3 minutes the night ends **10/10**.
 

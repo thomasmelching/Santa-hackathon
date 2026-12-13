@@ -1,7 +1,7 @@
 # TEAM-FLOW: The Elf Dispatch
 
 The handoff doc for teammates: what we're building, what's done, what's left and how to pick something up.
-Last updated: Dec 12, 2026, ~2:30 PM PT. The higher-level decisions are in `PLAN.md`.
+Updated Dec 12, 2026. The higher-level decisions are in `PLAN.md`.
 
 ---
 
@@ -28,7 +28,7 @@ Closing line: *"Nobody asks 'where's my present?' in Christmasville, because the
 | Scripted backup elf (no model) | ✅ Full night tested: 10/10 | `elf/agent.py` `run_scripted` |
 | Server (clock, watcher, SSE) | ✅ Works in scripted mode | `server.py` |
 | 1Password `op run` path | 🔴 Blocked, **owner: Thomas** | Needs `op` 2.41 or later and a `santa-elf` Environment |
-| Dashboard UI | 🔴 Not started | `web/index.html` is a placeholder |
+| Dashboard and map | ✅ Scripted run verified at 10/10 | Open `/` for the gift manifest, moving sleigh, couriers, activity feed and tool log. |
 | Letter page (mom's phone) | ✅ Done | `web/letter.html` at `/letter`. Notebook-paper letter, live reply card for that kid |
 | Intro and outro videos | 🔴 Not started | Christmas Eve and Christmas morning, about 20 s each |
 | Demo script and rehearsal | 🔴 Not started | Draft is in `PLAN.md` |
@@ -82,7 +82,9 @@ data/
   state.json       (generated, gitignored) live snapshot written by the server
   mailbox.json     (generated, gitignored) letters; reset on server start
 web/
-  index.html       PLACEHOLDER: the dashboard goes here
+  index.html       Santa’s dashboard at /
+  assets/          dashboard.js handles events and controls, map.js draws the village,
+                   art.js supplies pixel art and icons, style.css handles layout
   letter.html      the letter page (self-contained: inline CSS/JS, no /assets dependency)
 ```
 
@@ -90,7 +92,14 @@ web/
 
 ## 5. Run it locally (5 minutes)
 
-**Shortcut:** `./demo.sh backup | mock | live` sets up the venv, starts the server and prints the dashboard and phone URLs. See `THOMAS-TEST.md`.
+Run `./demo.sh backup` from the project root for the scripted demo. It sets up the Python environment and prints both URLs. See `THOMAS-TEST.md` for mock and live modes.
+
+1. On the laptop, open [Elf Dispatch](http://localhost:8000/) and select **Start route**. Press **S** to start or resume and **P** to pause.
+2. Select **Write a letter** or open the printed letter URL on a phone connected to the same Wi-Fi. Choose **Mila**, type **a robot that dances!** and tap the stamp.
+3. Watch Mila’s row turn red, then follow the courier to the stop Pip picks. The meet point depends on how far Santa has traveled. Click a house or gift row for details. Open **Tool log** to inspect the calls and results.
+4. Use **+** to speed through the remaining deliveries. After the finale, **Review route** keeps the results visible. **R** opens a confirmation before clearing the route and mailbox.
+
+For manual setup, use the commands below.
 
 Python 3.12 is recommended. The Homebrew default 3.15 may lack wheels for some packages.
 
@@ -216,7 +225,8 @@ On connect, `GET /api/events` first replays the last 300 non-state events, so a 
 8. **Letter page** built and tested in a phone-sized browser (390×844): pick a kid, the packed gift is crossed out automatically, type a wish, tap the stamp. The page then shows that kid's elf progress live: scouts, shop found, courier meet stop, "on its way". It also caught a matching bug: "a robot that dances!" picked the tin robot, because "dances" didn't match "dancing". Fixed with simple stemming in `match_score`.
 9. **Live path tested against a fake Grok** (`tests/mock_grok.py` + `tests/bin/op` shim): letter → server → `op run` → elf → Grok API tool calls → 3 JSON-mode scouts → courier. Three letters: Mila → robot, Leo → kite, Bob refused, **10/10**. The fake key never appeared in logs or data files.
 10. **Bug: letters taken by a second server.** A stopped server kept running while a browser held its live feed open, and kept reading the shared mailbox. Fixed: one server per folder (lock file), background tasks cancelled on shutdown, `--timeout-graceful-shutdown 3` in `demo.sh`.
-11. **Not yet verified:** real Grok, the `op run` / Touch ID path, and any UI.
+11. **Dashboard verified in scripted mode.** Mila’s letter triggered three scouts. The dancing robot reached the sleigh and the route finished at 10/10. Also checked the no-match reply, controls, event replay on reconnect and reset.
+12. **Still to verify on the demo laptop** — real Grok and 1Password Touch ID.
 
 ---
 
@@ -239,12 +249,12 @@ Ordered by demo value. **If time runs short, cut from the bottom.**
 | # | Task | Details | Owner |
 |---|---|---|---|
 | 1 | ~~Re-test the scripted night end to end~~ | ✅ Done: 10/10 | Claude |
-| 2 | **Dashboard `web/index.html`** | One page using `EventSource('/api/events')`. Left: 10 stop rows (green, red, fixed, delivered) with kid and gift. Top: happiness X/10. Right: live agent feed (thinking, tool calls, 3 scout cards). Fingerprint overlay on `auth_requested`. Keyboard shortcuts: S start, P pause, R reset | |
+| 2 | ~~Dashboard `web/index.html`~~ | ✅ Gift status, score, activity, tool log, scouts, 1Password prompt and route controls | Codex |
 | 3 | ~~Letter page `web/letter.html`~~ ✅ Done. | Phone-sized "Letter to Santa" form: kid dropdown from `GET /api/children` and a wish text box, POSTing to `/api/letter`. Open it on a phone on the same Wi-Fi with `uvicorn --host 0.0.0.0` | |
 | 4 | **1Password spike** (Thomas) | After blockers 1 and 2: `op run --environment <id> -- python -c "import os;print('XAI_API_KEY' in os.environ)"`. Then run it from the server: does Touch ID pop up when a subprocess spawns it? Does it prompt again a few minutes later, or stay unlocked? If it stays unlocked, find how to force a prompt (e.g. `op signout`) before the demo | |
 | 5 | **Live Grok test** | `OP_ENV_ID=… uvicorn …`, send Mila's letter. Check the tool order, that the scouts return JSON, and the timing (target under 30 s). Tune the `SYSTEM` prompt in `elf/agent.py` | |
 | 6 | **Secret-leak test** | Grep the feed (`curl -N …/api/events`) and the server log for the key value. Confirm the model only ever sees child, shop and stop data | |
-| 7 | **Map panel** | SVG 0–100 grid: stops, shops, sleigh dot (`state.sleigh`), courier dots (`state.couriers[].x/y`) | |
+| 7 | ~~Map panel~~ | ✅ Interactive houses and shops, moving sleigh, courier paths and handoffs | Codex |
 | 8 | **Intro and outro videos** | Christmas Eve (kid tells mom "a robot!") and Christmas morning (robot under the tree). About 20 s each, 16:9 | |
 | 9 | **Demo script and rehearsal** | 3 min. Draft in `PLAN.md`. Rehearse in scripted mode first, then live | |
 | 10 | Stretch: live web search (Nimble or Grok `web_search`) | Behind a flag. Keep the staged shops as the fallback | |

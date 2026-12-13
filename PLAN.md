@@ -47,7 +47,7 @@ letter.html ──POST──▶ server.py ──writes──▶ data/mailbox.jso
 | Upgrade the `op` CLI to 2.41 or later, create the `santa-elf` Environment, add `XAI_API_KEY` | | |
 | Agent loop, prompts and tools (`elf/`) | | started |
 | Server, watcher, SSE (`server.py`) | | started |
-| Dashboard UI (`web/`) | | started |
+| Dashboard UI (`web/`) | Codex | Scripted run verified at 10/10 |
 | Intro and outro videos (Christmas Eve, Christmas morning) | | |
 | Check that no secret reaches the model or the logs | | |
 | Demo script and rehearsal (3 minutes) | | |
