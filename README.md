@@ -4,6 +4,15 @@
 
 Built in one day at Santa Agenthon, San Francisco, on December 12, 2026, with the xAI Grok API and 1Password.
 
+## Two builds in this repository
+
+| Build | Where | What it shows |
+|---|---|---|
+| **The Elf Dispatch** | The repository root, described in this README | Staged toy shops, a letter page on a phone, and an elf courier who meets the sleigh at a stop Santa was already making |
+| **Sleigh agent** | [`sleigh/`](sleigh/README.md) | A live web search for the toy in real San Francisco stores, a pickup stop added to Santa's route, one 1Password approval for a batch of changed wishes, and a live flowchart of the agents at work. This is the build in the demo video |
+
+Each build runs on its own and has its own README, run steps and tests.
+
 ![Santa's dashboard mid-route: the courier is bringing Noah's telescope to the sleigh](docs/images/dashboard.png)
 
 *The dashboard in backup mode (the scripted elf): an elf courier is bringing Noah's new telescope to stop 2.*
