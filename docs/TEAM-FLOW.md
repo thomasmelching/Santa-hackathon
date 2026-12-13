@@ -3,6 +3,10 @@
 The handoff doc for teammates: what we're building, what's done, what's left and how to pick something up.
 Updated Dec 12, 2026. The higher-level decisions are in `PLAN.md`.
 
+> **Working notes from the hackathon day, kept for history.** The [README](../README.md) is the current overview.
+> Since this was written: the demo hero is now **Noah** (packed a soccer ball), who wants a **telescope**, to match the videos in `media/`.
+> Mila's robot still works as a second example.
+
 ---
 
 ## 1. What we're building, in one paragraph
@@ -24,15 +28,16 @@ Closing line: *"Nobody asks 'where's my present?' in Christmasville, because the
 | Story and decisions | ✅ Locked | `PLAN.md`. Everything there can still be argued with |
 | Sample data (stops, shops) | ✅ Done | `data/route.json`, `data/shops.json` |
 | Elf tools (rules in code) | ✅ Done | `elf/tools.py` |
-| Agent loop (Grok) and scout sub-agents | 🟡 Tested end to end against a **fake Grok** (`./demo.sh mock`); real Grok is with Thomas | `elf/agent.py` `run_live` and `_scout_live`. Checklist: `THOMAS-TEST.md` |
+| Agent loop (Grok) and scout sub-agents | ✅ Works on **real Grok** (`grok-4.7`) on Thomas's laptop: 13.5 s and 10.3 s per letter, no fallback | `elf/agent.py` `run_live` and `_scout_live`. Results: `THOMAS-TEST-RESULTS.md` |
 | Scripted backup elf (no model) | ✅ Full night tested: 10/10 | `elf/agent.py` `run_scripted` |
 | Server (clock, watcher, SSE) | ✅ Works in scripted mode | `server.py` |
-| 1Password `op run` path | 🔴 Blocked, **owner: Thomas** | Needs `op` 2.41 or later and a `santa-elf` Environment |
+| 1Password `op run` path | 🟡 Works (`op` 2.43, Thomas). Touch ID prompt on each letter **not confirmed** | Option A (Environment) or Option B (`op-refs.env`) |
 | Dashboard and map | ✅ Scripted run verified at 10/10 | Open `/` for the gift manifest, moving sleigh, couriers, activity feed and tool log. |
 | Letter page (mom's phone) | ✅ Done | `web/letter.html` at `/letter`. Notebook-paper letter, live reply card for that kid |
-| Intro and outro videos | 🔴 Not started | Christmas Eve and Christmas morning, about 20 s each |
+| Intro and outro videos | ✅ In `media/` | Portrait, about 9 s and 8 s: a boy who wants a telescope |
+| In-sleigh console | 🟡 Prototypes only | `prototypes/sleigh.html`, `prototypes/sleigh-hud.html`: standalone mock-ups, not wired to the server, images not in the repo |
 | Demo script and rehearsal | 🔴 Not started | Draft is in `PLAN.md` |
-| Secret-leak check | 🟡 Partly done | Server scrubs events; still needs a deliberate test |
+| Secret-leak check | ✅ Live feed checked: 0 matches | `op run` masks the key; the server withholds key-shaped events |
 | Letter abuse / prompt injection | ✅ Hardened | See §6a |
 | Repo push | ✅ Unblocked | `vadim-vozmitsel` has push access to `thomasmelching/Santa-hackathon` |
 

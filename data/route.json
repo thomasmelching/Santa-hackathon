@@ -4,12 +4,12 @@
   "stops": [
     {"id": 1,  "child": "Theo",   "street": "Candy Cane Ln 4",     "x": 18, "y": 18, "gift": "Wooden train set"},
     {"id": 2,  "child": "Ava",    "street": "Gingerbread Ct 12",   "x": 30, "y": 34, "gift": "Art easel"},
-    {"id": 3,  "child": "Noah",   "street": "Mistletoe Way 7",     "x": 14, "y": 52, "gift": "Soccer ball"},
+    {"id": 3,  "child": "Sam",    "street": "Mistletoe Way 7",     "x": 14, "y": 52, "gift": "Chemistry kit"},
     {"id": 4,  "child": "Priya",  "street": "Snowdrift Rd 21",     "x": 34, "y": 66, "gift": "Telescope"},
     {"id": 5,  "child": "Leo",    "street": "Holly Hill 3",        "x": 52, "y": 80, "gift": "Dinosaur puzzle"},
     {"id": 6,  "child": "Zoe",    "street": "Tinsel Terrace 15",   "x": 70, "y": 70, "gift": "Ice skates"},
     {"id": 7,  "child": "Mila",   "street": "Evergreen Ave 9",     "x": 84, "y": 56, "gift": "Teddy bear"},
-    {"id": 8,  "child": "Sam",    "street": "Reindeer Row 30",     "x": 66, "y": 40, "gift": "Chemistry kit"},
+    {"id": 8,  "child": "Noah",   "street": "Reindeer Row 30",     "x": 66, "y": 40, "gift": "Soccer ball"},
     {"id": 9,  "child": "Hana",   "street": "Frosty Blvd 2",       "x": 86, "y": 24, "gift": "Ukulele"},
     {"id": 10, "child": "Oscar",  "street": "Sleigh Bell Sq 18",   "x": 64, "y": 12, "gift": "Remote-control car"}
   ]

@@ -11,6 +11,7 @@ import asyncio
 import fcntl
 import json
 import os
+import re
 import sys
 import time
 import uuid
@@ -95,12 +96,15 @@ def snapshot():
             "mode": S["mode"]}
 
 
+KEY_SHAPE = re.compile(r"xai-[A-Za-z0-9_-]{16,}")  # xAI keys; the server never holds the real value
+
+
 def scrub(ev):
+    """Last line of defence before anything reaches a screen. `op run` already masks the key in the
+    elf's output; this also withholds any event that looks like an xAI key or contains a known secret."""
     txt = json.dumps(ev)
-    for k in SECRET_KEYS:
-        v = os.environ.get(k)
-        if v and v in txt:
-            return {"type": "error", "message": "event withheld: contained a secret"}
+    if KEY_SHAPE.search(txt) or any(v and v in txt for v in (os.environ.get(k) for k in SECRET_KEYS)):
+        return {"type": "error", "message": "event withheld: it looked like it contained a secret", "ts": time.time()}
     return ev
 
 

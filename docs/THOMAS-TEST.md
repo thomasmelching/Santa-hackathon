@@ -1,5 +1,7 @@
 # Thomas: test the elf on your laptop (about 15 min)
 
+> Thomas ran this on Dec 12; the results are in [THOMAS-TEST-RESULTS.md](THOMAS-TEST-RESULTS.md). The [README](../README.md) is the current overview.
+
 You have the working xAI key and 1Password setup, so you're the one who can run **real Grok**. Work through these in order and report back with the table at the bottom.
 
 **House rule:** never paste the key into chat, code, a commit or a doc.
@@ -66,8 +68,8 @@ With the live server still running after step 3, send the stream to a file, then
 
 ```bash
 curl -sN -m 3 localhost:8000/api/events > /tmp/feed.txt
-grep -c "xai-" /tmp/feed.txt     # expect 0  (xAI keys start with "xai-")
-git grep -n "xai-"                 # expect nothing
+grep -cE "xai-[A-Za-z0-9_-]{16,}" /tmp/feed.txt   # expect 0 (anything shaped like an xAI key)
+git grep -nE "xai-[A-Za-z0-9_-]{16,}"             # expect nothing
 ```
 
 ## Report back

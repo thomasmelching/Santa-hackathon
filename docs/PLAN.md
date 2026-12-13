@@ -1,5 +1,9 @@
 # The Elf Dispatch — locked plan (Dec 12, 2026)
 
+> **Working notes from the hackathon day, kept for history.** The [README](../README.md) is the current overview.
+> Since this was written: the demo hero is now **Noah** (packed a soccer ball), who wants a **telescope**, to match the videos in `media/`.
+> Mila's robot still works as a second example.
+
 **One sentence:** When a child changes their Christmas wish mid-route, the Elf Dispatch agent notices on its own, asks Santa to unlock his keys with 1Password, scouts toy shops with parallel sub-agents, and sends an elf courier to meet the sleigh at a stop it was already making, so all 10 presents still arrive on time.
 
 Mission: our own idea. It combines *Where's My Present?* (monitoring and rescue) with *Santa's Chief of Staff* (a lead agent sending out sub-agents).
